@@ -43,3 +43,13 @@ fun ComposeTestRule.longPressCenter() {
     instrumentation.sendKeySync(KeyEvent(start, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
     waitForIdle()
 }
+
+/** Moves down the open menu to the named item and presses OK. */
+fun ComposeTestRule.choose(tag: String) {
+    repeat(10) {
+        waitForIdle()
+        if (runCatching { assertFocused("menu:$tag") }.isSuccess) return center()
+        down()
+    }
+    throw AssertionError("menu item $tag was never focused")
+}

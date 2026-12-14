@@ -36,16 +36,6 @@ class ContextMenuTest {
 
     private fun menu() = rule.press(KeyEvent.KEYCODE_MENU)
 
-    /** Moves down the open menu to the named item and presses OK. */
-    private fun choose(tag: String) {
-        repeat(10) {
-            rule.waitForIdle()
-            if (runCatching { rule.assertFocused("menu:$tag") }.isSuccess) return rule.center()
-            rule.down()
-        }
-        throw AssertionError("menu item $tag was never focused")
-    }
-
     @Test fun longPressOpensMenuAndReleaseDoesNotActivateAnItem() {
         show()
         rule.longPressCenter()
@@ -73,7 +63,7 @@ class ContextMenuTest {
         show()
         rule.right()
         menu()
-        choose("HIDE")
+        rule.choose("HIDE")
         rule.onNodeWithTag("tile:d2").assertDoesNotExist()
         rule.assertFocused("tile:d3")
     }
@@ -83,14 +73,14 @@ class ContextMenuTest {
         rule.down()
         rule.right()
         menu()
-        choose("HIDE")
+        rule.choose("HIDE")
         rule.assertFocused("tile:lib1")
     }
 
     @Test fun movedTileKeepsFocus() {
         show()
         menu()
-        choose("MOVE_RIGHT")
+        rule.choose("MOVE_RIGHT")
         assertEquals(listOf("d2", "d1", "d3"), config.pins)
         rule.assertFocused("tile:d1")
     }
@@ -98,7 +88,7 @@ class ContextMenuTest {
     @Test fun dpadLeavesTheNameFieldWithoutOpeningTheKeyboard() {
         show()
         menu()
-        choose("EDIT")
+        rule.choose("EDIT")
         rule.assertFocused("edit:name")
         rule.down()
         rule.assertFocused("edit:dot")
@@ -109,7 +99,7 @@ class ContextMenuTest {
     @Test fun editingTheLabelSavesIt() {
         show()
         menu()
-        choose("EDIT")
+        rule.choose("EDIT")
         rule.center() // open the text box
         rule.onNodeWithTag("edit:field").performTextReplacement("Films")
         rule.onNodeWithTag("edit:field").performImeAction() // the keyboard's Done key

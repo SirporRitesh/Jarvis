@@ -4,6 +4,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
+import tv.aura.launcher.config.FolderTile
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +66,34 @@ fun AppTile(
         } else {
             Box(Modifier.fillMaxSize().background(Color(0xFF1C1E28)), contentAlignment = Alignment.Center) {
                 Text(tile.label.take(1).uppercase(), color = TextPrimary, fontSize = 32.sp)
+            }
+        }
+    }
+}
+
+/** A folder: the first four apps as a small grid inside the same tile. */
+@Composable
+fun FolderTileView(
+    folder: FolderTile,
+    onClick: () -> Unit,
+    onFocused: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    FocusableTile(folder.folder.name, Accent, onClick, onClick, onFocused, modifier) {
+        Column(
+            Modifier.fillMaxSize().background(Color(0x1FFFFFFF)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            folder.tiles.take(4).chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { tile ->
+                        val art by produceState<TileArt?>(null, tile.app) { value = IconLoader.load(context, tile.app) }
+                        Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF1C1E28))) {
+                            art?.let { Image(it.bitmap, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+                        }
+                    }
+                }
             }
         }
     }
