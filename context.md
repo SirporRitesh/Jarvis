@@ -58,6 +58,13 @@
 - Press the remote's YouTube button while ADB runs `getevent -lq`; later test it with an accessibility-service build.
 - Do not change anything on the TV before that without asking.
 
+## Build status (2026-12-14, afternoon)
+- Plan Tasks 1-10 (Slices 1-3) built and reviewed on branch `2026-12-14-aura-tv-launcher`; 31 emulator tests and 42 unit tests pass. Not merged.
+- Ledger with rulings and deferred minors: `.superpowers/sdd/2026-12-14-aura-tv-launcher/progress.md` (git-ignored).
+- Waiting for: the user to review the look on the emulator.
+- TizenTube (`apk/cobalt-arm.apk`) is also installed on the emulator. Nothing was installed on the TV; PC is disconnected from it.
+- Run tests only with `ANDROID_SERIAL=emulator-5554` (Gradle installs on every connected device). Connected tests uninstall the app afterwards.
+
 ## Next steps
-1. User reviews the implementation plan.
-2. Then build Slices 1 to 3 on the emulator; TV checks (plan Task 14) once the user is at the TV.
+1. User reviews the look; apply changes.
+2. Then Tasks 11-13 (Home button, media and spotlight, YouTube button logic) and Task 14 on the TV with the user present.
