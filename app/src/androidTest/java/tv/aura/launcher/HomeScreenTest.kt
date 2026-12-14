@@ -38,6 +38,8 @@ class HomeScreenTest {
     @Test fun dpadUpFromDockReachesSettingsButton() {
         show()
         rule.up()
+        rule.assertFocused("shelf:open")
+        rule.up()
         rule.assertFocused("settings")
     }
 

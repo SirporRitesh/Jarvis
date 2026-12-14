@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -126,7 +127,8 @@ fun FocusableTile(
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .drawBehind {
                     if (glow > 0f) {
-                        val radius = size.minDimension * 0.86f
+                        // Small enough not to be cut off by the list above the Dock.
+                        val radius = size.minDimension * 0.72f
                         drawCircle(
                             Brush.radialGradient(
                                 0.5f to tint.copy(alpha = 0.55f * glow),
@@ -172,6 +174,8 @@ fun FocusableTile(
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
+                        // The focused Surface raises itself; the dot has to stay above it.
+                        .zIndex(1f)
                         .padding(8.dp)
                         .size(12.dp)
                         .background(Accent, CircleShape)

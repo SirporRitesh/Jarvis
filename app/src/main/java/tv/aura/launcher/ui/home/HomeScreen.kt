@@ -1,6 +1,15 @@
 package tv.aura.launcher.ui.home
 
 import androidx.activity.compose.BackHandler
+import tv.aura.launcher.shelf.resolveShelf
+import tv.aura.launcher.shelf.SpotlightCard
+import tv.aura.launcher.shelf.MediaSnapshot
+import kotlinx.coroutines.delay
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,6 +73,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onEdit: ((LauncherConfig) -> LauncherConfig) -> Unit = {},
     onAppInfo: (Tile) -> Unit = {},
+    sessions: List<MediaSnapshot> = emptyList(),
+    cards: Map<String, SpotlightCard> = emptyMap(),
 ) {
     val rows = remember(layout) {
         (layout.folders.map { Cell.Group(it) } + layout.library.map { Cell.App(it) }).chunked(TILES_PER_ROW)
@@ -110,6 +121,16 @@ fun HomeScreen(
         focus(target)
     }
 
+    // The shelf follows the Dock, a beat behind, so scrubbing along it does not flicker.
+    var dockKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var shelfKey by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(dockKey) {
+        if (shelfKey != null) delay(250)
+        shelfKey = dockKey
+    }
+    val shelfTile = layout.dock.firstOrNull { it.app.packageName == shelfKey } ?: layout.dock.firstOrNull()
+    val inLibrary = focusedKey != null && layout.dock.none { it.app.packageName == focusedKey }
+
     BackHandler {
         scope.launch {
             dockState.scrollToItem(0)
@@ -126,7 +147,10 @@ fun HomeScreen(
                 tile,
                 onClick = { onOpen(tile) },
                 onLongClick = { menuKey = pkg },
-                onFocused = { focusedKey = pkg },
+                onFocused = {
+                    focusedKey = pkg
+                    if (layout.dock.any { it.app.packageName == pkg }) dockKey = pkg
+                },
                 modifier = cellModifier(pkg).testTag("tile:$pkg").onMenuKey { menuKey = pkg },
             )
         }
@@ -139,6 +163,16 @@ fun HomeScreen(
         },
     ) {
         StatusBar(onSettings)
+        AnimatedVisibility(
+            visible = shelfTile != null && !inLibrary,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            // Kept while collapsing, when there may no longer be a Dock app to describe.
+            var last by remember { mutableStateOf(shelfTile) }
+            if (shelfTile != null) last = shelfTile
+            last?.let { TopShelf(resolveShelf(it, sessions, cards), onOpen, onAppInfo) }
+        }
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             item(key = "dock") { Dock(layout.dock, dockState, appTile) }
             itemsIndexed(rows, key = { _, row -> row.first().focusKey }) { _, row ->
