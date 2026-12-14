@@ -1,27 +1,48 @@
 package tv.aura.launcher
 
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tv.aura.launcher.config.LauncherConfig
+import tv.aura.launcher.config.Tile
+import tv.aura.launcher.config.buildLayout
+import tv.aura.launcher.ui.home.HomeScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val repository = (application as AuraApp).apps
         setContent {
-            Box(
-                Modifier.fillMaxSize().background(Color(0xFF07080B)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Aura", color = Color.White, fontSize = 48.sp)
-            }
+            val apps by repository.apps.collectAsStateWithLifecycle()
+            val layout = remember(apps) { buildLayout(apps, LauncherConfig()) }
+            HomeScreen(layout, onOpen = ::open, onMenu = {}, onSettings = ::openTvSettings)
+        }
+    }
+
+    private fun open(tile: Tile) = start(
+        Intent(Intent.ACTION_MAIN)
+            .setComponent(ComponentName(tile.app.packageName, tile.app.activityName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+    )
+
+    private fun openTvSettings() = start(Intent(Settings.ACTION_SETTINGS))
+
+    /** A home screen must survive an app that has vanished or refuses to start. */
+    private fun start(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "Can't open this app", Toast.LENGTH_SHORT).show()
+        } catch (e: SecurityException) {
+            Toast.makeText(this, "Can't open this app", Toast.LENGTH_SHORT).show()
         }
     }
 }
