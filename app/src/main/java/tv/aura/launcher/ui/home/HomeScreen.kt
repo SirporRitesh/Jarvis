@@ -139,6 +139,8 @@ fun HomeScreen(
     val backdropApp = (layout.dock + layout.library).firstOrNull { it.app.packageName == backdropKey }?.app
 
     BackHandler {
+        // Back is a move by the user too: an earlier hide or edit must not pull focus later.
+        pendingKey = null
         scope.launch {
             dockState.scrollToItem(0)
             keys.firstOrNull()?.let { focus(it) }

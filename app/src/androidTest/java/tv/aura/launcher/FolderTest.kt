@@ -21,10 +21,12 @@ class FolderTest {
     private val apps = listOf(app("d1"), app("lib1"), app("lib2"), app("lib3"))
     private var config by mutableStateOf(LauncherConfig(pins = listOf("d1")))
 
+    private val opened = mutableListOf<String>()
+
     private fun show(vararg inFolder: String) {
         if (inFolder.isNotEmpty()) config = config.copy(folders = listOf(Folder("g", "Games", inFolder.toList())))
         rule.setContent {
-            HomeScreen(buildLayout(apps, config), onOpen = {}, onSettings = {}, onEdit = { config = it(config) })
+            HomeScreen(buildLayout(apps, config), onOpen = { opened += it.app.packageName }, onSettings = {}, onEdit = { config = it(config) })
         }
     }
 
@@ -32,6 +34,14 @@ class FolderTest {
         rule.down()
         rule.assertFocused("folder:g")
         rule.center()
+    }
+
+    @Test fun longPressOnFolderDoesNotOpenAnApp() {
+        show("lib1", "lib2")
+        rule.down()
+        rule.longPressCenter()
+        assertEquals(emptyList<String>(), opened)
+        rule.assertFocused("tile:lib1")
     }
 
     @Test fun folderOpensOverlayWithFirstTileFocused() {

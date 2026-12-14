@@ -77,6 +77,18 @@ class ContextMenuTest {
         rule.assertFocused("tile:lib1")
     }
 
+    @Test fun focusDoesNotJumpBackToAnOldTileAfterBack() {
+        show()
+        rule.right()
+        menu()
+        rule.choose("HIDE") // focus moves to d3
+        rule.back() // back to the first tile
+        rule.assertFocused("tile:d1")
+        menu()
+        rule.back()
+        rule.assertFocused("tile:d1")
+    }
+
     @Test fun movedTileKeepsFocus() {
         show()
         menu()
