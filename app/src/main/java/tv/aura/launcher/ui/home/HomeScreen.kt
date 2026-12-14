@@ -10,7 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +40,6 @@ import tv.aura.launcher.config.FolderTile
 import tv.aura.launcher.config.HomeLayout
 import tv.aura.launcher.config.LauncherConfig
 import tv.aura.launcher.config.Tile
-import tv.aura.launcher.ui.CanvasColor
 import tv.aura.launcher.ui.TILES_PER_ROW
 import tv.aura.launcher.ui.menu.ContextMenu
 import tv.aura.launcher.ui.menu.FolderOverlay
@@ -131,6 +130,14 @@ fun HomeScreen(
     val shelfTile = layout.dock.firstOrNull { it.app.packageName == shelfKey } ?: layout.dock.firstOrNull()
     val inLibrary = focusedKey != null && layout.dock.none { it.app.packageName == focusedKey }
 
+    // The backdrop takes its colour from whatever app has focus, after the same short pause.
+    var backdropKey by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(focusedKey) {
+        delay(250)
+        backdropKey = focusedKey
+    }
+    val backdropApp = (layout.dock + layout.library).firstOrNull { it.app.packageName == backdropKey }?.app
+
     BackHandler {
         scope.launch {
             dockState.scrollToItem(0)
@@ -156,36 +163,39 @@ fun HomeScreen(
         }
     }
 
-    Column(
-        modifier.fillMaxSize().background(CanvasColor).onPreviewKeyEvent {
-            if (it.key in DIRECTIONS) pendingKey = null
-            false
-        },
-    ) {
-        StatusBar(onSettings)
-        AnimatedVisibility(
-            visible = shelfTile != null && !inLibrary,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+    Box {
+        AmbientBackdrop(backdropColor(backdropApp))
+        Column(
+            modifier.fillMaxSize().onPreviewKeyEvent {
+                if (it.key in DIRECTIONS) pendingKey = null
+                false
+            },
         ) {
-            // Kept while collapsing, when there may no longer be a Dock app to describe.
-            var last by remember { mutableStateOf(shelfTile) }
-            if (shelfTile != null) last = shelfTile
-            last?.let { TopShelf(resolveShelf(it, sessions, cards), onOpen, onAppInfo) }
-        }
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
-            item(key = "dock") { Dock(layout.dock, dockState, appTile) }
-            itemsIndexed(rows, key = { _, row -> row.first().focusKey }) { _, row ->
-                LibraryRow(row) { cell ->
-                    when (cell) {
-                        is Cell.App -> appTile(cell.tile)
-                        is Cell.Group -> key(cell.focusKey) {
-                            FolderTileView(
-                                cell.folder,
-                                onClick = { folderId = cell.folder.folder.id },
-                                onFocused = { focusedKey = cell.focusKey },
-                                modifier = cellModifier(cell.focusKey).testTag(cell.focusKey),
-                            )
+            StatusBar(onSettings)
+            AnimatedVisibility(
+                visible = shelfTile != null && !inLibrary,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                // Kept while collapsing, when there may no longer be a Dock app to describe.
+                var last by remember { mutableStateOf(shelfTile) }
+                if (shelfTile != null) last = shelfTile
+                last?.let { TopShelf(resolveShelf(it, sessions, cards), onOpen, onAppInfo) }
+            }
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
+                item(key = "dock") { Dock(layout.dock, dockState, appTile) }
+                itemsIndexed(rows, key = { _, row -> row.first().focusKey }) { _, row ->
+                    LibraryRow(row) { cell ->
+                        when (cell) {
+                            is Cell.App -> appTile(cell.tile)
+                            is Cell.Group -> key(cell.focusKey) {
+                                FolderTileView(
+                                    cell.folder,
+                                    onClick = { folderId = cell.folder.folder.id },
+                                    onFocused = { focusedKey = cell.focusKey },
+                                    modifier = cellModifier(cell.focusKey).testTag(cell.focusKey),
+                                )
+                            }
                         }
                     }
                 }

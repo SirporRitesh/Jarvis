@@ -38,7 +38,6 @@ import tv.aura.launcher.config.Tile
 import tv.aura.launcher.shelf.ShelfContent
 import tv.aura.launcher.ui.Accent
 import tv.aura.launcher.ui.SideMargin
-import tv.aura.launcher.ui.TextDim
 import tv.aura.launcher.ui.TextPrimary
 import tv.aura.launcher.ui.tile.IconLoader
 import tv.aura.launcher.ui.tile.Squircle
@@ -92,7 +91,7 @@ fun TopShelf(content: ShelfContent, onOpen: (Tile) -> Unit, onAppInfo: (Tile) ->
                     is ShelfContent.Spotlight -> Triple(content.tile.label, content.card.headline, content.card.body)
                     is ShelfContent.Hero -> Triple("App", content.tile.label, null)
                 }
-                Text(eyebrow, color = TextDim, fontSize = 13.sp, maxLines = 1)
+                Text(eyebrow, color = TextPrimary.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1)
                 Text(
                     title,
                     color = TextPrimary,
@@ -101,7 +100,7 @@ fun TopShelf(content: ShelfContent, onOpen: (Tile) -> Unit, onAppInfo: (Tile) ->
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("shelf:title"),
                 )
-                body?.let { Text(it, color = TextDim, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                body?.let { Text(it, color = TextPrimary.copy(alpha = 0.75f), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
                     ShelfButton("Open", { onOpen(content.tile) }, Modifier.testTag("shelf:open"))
                     ShelfButton("App info", { onAppInfo(content.tile) }, Modifier.testTag("shelf:info"))
