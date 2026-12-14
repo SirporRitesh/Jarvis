@@ -20,7 +20,7 @@ class HomeScreenTest {
 
     private fun show() {
         rule.setContent {
-            HomeScreen(layout, onOpen = { opened += it.app.packageName }, onMenu = {}, onSettings = {})
+            HomeScreen(layout, onOpen = { opened += it.app.packageName }, onSettings = {})
         }
     }
 
@@ -60,7 +60,7 @@ class HomeScreenTest {
 
     @Test fun returningFromAnAppRestoresTheFocusedTile() {
         val restorer = StateRestorationTester(rule)
-        restorer.setContent { HomeScreen(layout, onOpen = {}, onMenu = {}, onSettings = {}) }
+        restorer.setContent { HomeScreen(layout, onOpen = {}, onSettings = {}) }
         rule.right()
         rule.right()
         restorer.emulateSavedInstanceStateRestore()

@@ -1,5 +1,6 @@
 package tv.aura.launcher
 
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -26,4 +27,19 @@ fun ComposeTestRule.back() = press(KeyEvent.KEYCODE_BACK)
 fun ComposeTestRule.assertFocused(tag: String) {
     waitForIdle()
     onNodeWithTag(tag).assertIsFocused()
+}
+
+/** Hold OK long enough to count as a long press, then let go. */
+fun ComposeTestRule.longPressCenter() {
+    waitForIdle()
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val code = KeyEvent.KEYCODE_DPAD_CENTER
+    val start = SystemClock.uptimeMillis()
+    instrumentation.sendKeySync(KeyEvent(start, start, KeyEvent.ACTION_DOWN, code, 0))
+    SystemClock.sleep(600)
+    instrumentation.sendKeySync(KeyEvent(start, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, code, 1))
+    waitForIdle()
+    SystemClock.sleep(500) // the menu's window takes focus
+    instrumentation.sendKeySync(KeyEvent(start, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
+    waitForIdle()
 }
