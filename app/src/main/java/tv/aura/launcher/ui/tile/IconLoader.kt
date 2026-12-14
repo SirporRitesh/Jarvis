@@ -16,11 +16,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tv.aura.launcher.apps.AppEntry
 
-/** Square artwork for one tile, ready to be clipped to the tile shape. */
-class TileArt(val bitmap: ImageBitmap, val tint: Color)
+/** 16:9 artwork for one card. */
+class TileArt(val bitmap: ImageBitmap)
 
 object IconLoader {
-    private const val PX = 228 // 104 dp at 320 dpi, plus the focus scale
+    private const val W = 258 // 112 dp at 320 dpi, plus the focus scale
+    private const val H = 145
     private val cache = object : LruCache<String, TileArt>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: TileArt) = value.bitmap.width * value.bitmap.height * 4
     }
@@ -36,39 +37,44 @@ object IconLoader {
 
     private fun render(context: Context, app: AppEntry): TileArt? {
         val pm = context.packageManager
-        val info = pm.getActivityInfo(ComponentName(app.packageName, app.activityName), 0)
-        val resources = pm.getResourcesForApplication(info.applicationInfo)
-        val icon: Drawable? = info.iconResource.takeIf { it != 0 }?.let {
-            runCatching { resources.getDrawableForDensity(it, DisplayMetrics.DENSITY_XXXHIGH, null) }.getOrNull()
-        }
-        val drawable = icon ?: pm.getActivityBanner(ComponentName(app.packageName, app.activityName))
-            ?: info.loadIcon(pm) ?: return null
-
-        val bitmap = Bitmap.createBitmap(PX, PX, Bitmap.Config.ARGB_8888)
+        val component = ComponentName(app.packageName, app.activityName)
+        val info = pm.getActivityInfo(component, 0)
+        val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        if (drawable is AdaptiveIconDrawable) {
-            // Layers are 108 units wide with 72 visible, so draw them a quarter oversize on each side.
-            val bleed = PX / 4
-            listOfNotNull(drawable.background, drawable.foreground).forEach {
-                it.setBounds(-bleed, -bleed, PX + bleed, PX + bleed)
-                it.draw(canvas)
-            }
-            return TileArt(bitmap.asImageBitmap(), averageColor(bitmap))
+
+        // The TV banner is made for exactly this card: fill it, cropping what does not fit.
+        val banner = pm.getActivityBanner(component) ?: pm.getApplicationBanner(app.packageName)
+        if (banner != null && banner.intrinsicWidth > 0 && banner.intrinsicHeight > 0) {
+            val scale = maxOf(W.toFloat() / banner.intrinsicWidth, H.toFloat() / banner.intrinsicHeight)
+            banner.drawCentred(canvas, (banner.intrinsicWidth * scale).toInt(), (banner.intrinsicHeight * scale).toInt())
+            return TileArt(bitmap.asImageBitmap())
         }
 
-        // Legacy icon or wide banner: centred on a plate tinted from its own colours.
-        val w = drawable.intrinsicWidth.coerceAtLeast(1)
-        val h = drawable.intrinsicHeight.coerceAtLeast(1)
-        val box = if (w > h * 1.3f) PX * 0.86f else PX * 0.6f
-        val scale = box / maxOf(w, h)
-        val dw = (w * scale).toInt()
-        val dh = (h * scale).toInt()
-        drawable.setBounds((PX - dw) / 2, (PX - dh) / 2, (PX + dw) / 2, (PX + dh) / 2)
-        drawable.draw(canvas)
-        val tint = averageColor(bitmap)
-        val plate = ColorUtils.blendARGB(android.graphics.Color.rgb(28, 30, 40), tint.toArgbInt(), 0.3f)
+        val resources = pm.getResourcesForApplication(info.applicationInfo)
+        val icon = info.iconResource.takeIf { it != 0 }?.let {
+            runCatching { resources.getDrawableForDensity(it, DisplayMetrics.DENSITY_XXXHIGH, null) }.getOrNull()
+        } ?: info.loadIcon(pm) ?: return null
+
+        val background = (icon as? AdaptiveIconDrawable)?.background
+        val foreground = (icon as? AdaptiveIconDrawable)?.foreground
+        if (background != null && foreground != null) {
+            // Its own background fills the card; the foreground sits in the middle of it.
+            background.drawCentred(canvas, W, W)
+            foreground.drawCentred(canvas, (H * 1.2f).toInt(), (H * 1.2f).toInt())
+            return TileArt(bitmap.asImageBitmap())
+        }
+
+        // Legacy icon: centred on a plate tinted from its own colours.
+        val scale = H * 0.68f / maxOf(icon.intrinsicWidth, icon.intrinsicHeight, 1)
+        icon.drawCentred(canvas, (icon.intrinsicWidth * scale).toInt(), (icon.intrinsicHeight * scale).toInt())
+        val plate = ColorUtils.blendARGB(android.graphics.Color.rgb(28, 30, 40), averageColor(bitmap).toArgbInt(), 0.3f)
         canvas.drawColor(plate, android.graphics.PorterDuff.Mode.DST_OVER)
-        return TileArt(bitmap.asImageBitmap(), tint)
+        return TileArt(bitmap.asImageBitmap())
+    }
+
+    private fun Drawable.drawCentred(canvas: Canvas, width: Int, height: Int) {
+        setBounds((W - width) / 2, (H - height) / 2, (W + width) / 2, (H + height) / 2)
+        draw(canvas)
     }
 
     private fun Color.toArgbInt() =

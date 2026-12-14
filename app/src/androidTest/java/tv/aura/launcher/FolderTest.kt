@@ -32,6 +32,7 @@ class FolderTest {
 
     private fun openFolder() {
         rule.down()
+        rule.toRowStart()
         rule.assertFocused("folder:g")
         rule.center()
     }
@@ -39,6 +40,7 @@ class FolderTest {
     @Test fun longPressOnFolderDoesNotOpenAnApp() {
         show("lib1", "lib2")
         rule.down()
+        rule.toRowStart()
         rule.longPressCenter()
         assertEquals(emptyList<String>(), opened)
         rule.assertFocused("tile:lib1")
@@ -86,6 +88,7 @@ class FolderTest {
     @Test fun puttingAnAppInANewFolderFocusesTheFolder() {
         show()
         rule.down()
+        rule.toRowStart()
         rule.press(KeyEvent.KEYCODE_MENU)
         rule.choose("NEW_FOLDER")
         rule.down() // from the name to Save

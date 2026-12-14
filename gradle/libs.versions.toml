@@ -6,7 +6,6 @@ tvMaterial = "1.1.0"
 activity = "1.12.4"
 core = "1.17.0"
 lifecycle = "2.10.0"
-palette = "1.0.0"
 datastore = "1.2.1"
 serialization = "1.10.0"
 junit = "4.13.2"
@@ -23,7 +22,6 @@ tv-material = { module = "androidx.tv:tv-material", version.ref = "tvMaterial" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
-palette-ktx = { module = "androidx.palette:palette-ktx", version.ref = "palette" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 junit = { module = "junit:junit", version.ref = "junit" }

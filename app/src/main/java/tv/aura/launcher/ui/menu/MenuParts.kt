@@ -34,6 +34,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import tv.aura.launcher.ui.SideMargin
 import tv.aura.launcher.ui.TextPrimary
+import tv.aura.launcher.ui.sound.dpadSounds
+import tv.aura.launcher.ui.sound.withClickSound
 
 /** A frosted-looking side panel. Layered fills only; nothing is blurred. */
 @Composable
@@ -42,7 +44,7 @@ fun SidePanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnS
         // The OK release that ends a long press arrives here without its press; it must not click.
         val pressed = remember { BooleanArray(1) }
         Box(
-            Modifier.fillMaxSize().onPreviewKeyEvent {
+            Modifier.fillMaxSize().dpadSounds().onPreviewKeyEvent {
                 if (it.key != Key.DirectionCenter && it.key != Key.Enter && it.key != Key.NumPadEnter) {
                     false
                 } else if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
@@ -77,7 +79,7 @@ fun SidePanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnS
 @Composable
 fun PanelItem(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        onClick = onClick,
+        onClick = withClickSound(onClick),
         modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
         colors = ClickableSurfaceDefaults.colors(

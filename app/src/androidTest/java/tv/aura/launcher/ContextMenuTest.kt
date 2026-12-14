@@ -71,6 +71,7 @@ class ContextMenuTest {
     @Test fun hidingTheLastTileFocusesThePreviousOne() {
         show()
         rule.down()
+        rule.toRowStart()
         rule.right()
         menu()
         rule.choose("HIDE")

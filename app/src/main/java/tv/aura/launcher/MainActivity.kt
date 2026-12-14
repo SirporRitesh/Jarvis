@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import tv.aura.launcher.config.HomeLayout
 import tv.aura.launcher.config.Tile
 import tv.aura.launcher.config.buildLayout
+import tv.aura.launcher.ui.FadeIn
 import tv.aura.launcher.ui.home.HomeScreen
 
 class MainActivity : ComponentActivity() {
@@ -47,32 +48,34 @@ class MainActivity : ComponentActivity() {
             // Keeps the home screen's focus and scroll while Settings is open.
             val screens = rememberSaveableStateHolder()
             screens.SaveableStateProvider(if (inSettings) "settings" else "home") {
-                if (inSettings) {
-                    BackHandler { inSettings = false }
-                    SettingsScreen(
-                        SettingsState(
-                            hidden = layout.hidden,
-                            redirectHome = config?.redirectHome == true,
-                            serviceEnabled = false,
-                            youtubeRedirect = config?.youtubeRedirect == true,
-                        ),
-                        object : SettingsActions {
-                            override fun unhide(pkg: String) = edit { it.setHidden(pkg, false) }
-                            override fun open(tile: Tile) = this@MainActivity.open(tile)
-                            override fun setRedirectHome(on: Boolean) = edit { it.copy(redirectHome = on) }
-                            override fun setYoutubeRedirect(on: Boolean) = edit { it.copy(youtubeRedirect = on) }
-                            override fun openTvSettings() = this@MainActivity.openTvSettings()
-                            override fun restoreStock() = notReady()
-                        },
-                    )
-                } else {
-                    HomeScreen(
-                        layout,
-                        onOpen = ::open,
-                        onSettings = { inSettings = true },
-                        onEdit = ::edit,
-                        onAppInfo = ::openAppInfo,
-                    )
+                FadeIn {
+                    if (inSettings) {
+                        BackHandler { inSettings = false }
+                        SettingsScreen(
+                            SettingsState(
+                                hidden = layout.hidden,
+                                redirectHome = config?.redirectHome == true,
+                                serviceEnabled = false,
+                                youtubeRedirect = config?.youtubeRedirect == true,
+                            ),
+                            object : SettingsActions {
+                                override fun unhide(pkg: String) = edit { it.setHidden(pkg, false) }
+                                override fun open(tile: Tile) = this@MainActivity.open(tile)
+                                override fun setRedirectHome(on: Boolean) = edit { it.copy(redirectHome = on) }
+                                override fun setYoutubeRedirect(on: Boolean) = edit { it.copy(youtubeRedirect = on) }
+                                override fun openTvSettings() = this@MainActivity.openTvSettings()
+                                override fun restoreStock() = notReady()
+                            },
+                        )
+                    } else {
+                        HomeScreen(
+                            layout,
+                            onOpen = ::open,
+                            onSettings = { inSettings = true },
+                            onEdit = ::edit,
+                            onAppInfo = ::openAppInfo,
+                        )
+                    }
                 }
             }
         }

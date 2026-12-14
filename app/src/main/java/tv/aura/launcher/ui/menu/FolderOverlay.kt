@@ -37,6 +37,7 @@ import tv.aura.launcher.config.Tile
 import tv.aura.launcher.ui.TextPrimary
 import tv.aura.launcher.ui.TileGap
 import tv.aura.launcher.ui.onMenuKey
+import tv.aura.launcher.ui.sound.dpadSounds
 import tv.aura.launcher.ui.tile.AppTile
 
 private const val COLUMNS = 4
@@ -59,7 +60,7 @@ fun FolderOverlay(folder: FolderTile, onOpen: (Tile) -> Unit, onMenu: (Tile) -> 
             runCatching { requesters[target]?.requestFocus() }
         }
 
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().dpadSounds(), contentAlignment = Alignment.Center) {
             val shape = RoundedCornerShape(32.dp)
             Column(
                 Modifier

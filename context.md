@@ -59,12 +59,13 @@
 - Do not change anything on the TV before that without asking.
 
 ## Build status (2026-12-14, afternoon)
-- Plan Tasks 1-10 (Slices 1-3) built and reviewed on branch `2026-12-14-aura-tv-launcher`; 31 emulator tests and 42 unit tests pass. Not merged.
-- Ledger with rulings and deferred minors: `.superpowers/sdd/2026-12-14-aura-tv-launcher/progress.md` (git-ignored).
-- Waiting for: the user to review the look on the emulator.
-- TizenTube (`apk/cobalt-arm.apk`) is also installed on the emulator. Nothing was installed on the TV; PC is disconnected from it.
-- Run tests only with `ANDROID_SERIAL=emulator-5554` (Gradle installs on every connected device). Connected tests uninstall the app afterwards.
+- Plan Tasks 1-10 built, then **visually redesigned** at the owner's direction (DESIGN.md sections 3 and 4 revised): painted wallpaper, small glass dock, nameless 16:9 tiles, only the focused tile grows, gentler motion, TV navigation and click sounds. The top panel is gone.
+- 40 emulator tests and 35 unit tests pass. Branch `2026-12-14-aura-tv-launcher`, not merged.
+- Waiting for: the owner to check motion, tile size, focus growth and sounds on the emulator. **Do not start Tasks 11-14 (Slices 4-6) until they say so.**
+- The emulator cannot prove smoothness or loudness on the real TV. Nothing was installed on the TV.
+- Run tests only with `ANDROID_SERIAL=emulator-5554`. Connected tests uninstall the app afterwards.
+- Older rulings and deferred minors: `.superpowers/sdd/2026-12-14-aura-tv-launcher/progress.md` (git-ignored).
 
 ## Next steps
-1. User reviews the look; apply changes.
-2. Then Tasks 11-13 (Home button, media and spotlight, YouTube button logic) and Task 14 on the TV with the user present.
+1. Owner checks the redesign; apply changes.
+2. Then Tasks 11-13 and Task 14 on the TV with the owner present.

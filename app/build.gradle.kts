@@ -36,7 +36,6 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.palette.ktx)
     implementation(libs.datastore.preferences)
     implementation(libs.serialization.json)
 

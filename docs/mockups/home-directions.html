@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aura home screen: three directions</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden;font-family:"Segoe UI Variable Display",Inter,"Segoe UI",system-ui,sans-serif;color:#fff}
+#stage{position:absolute;width:1920px;height:1080px;left:50%;top:50%;overflow:hidden;transform-origin:0 0}
+#wall,#haze{position:absolute;inset:0;width:100%;height:100%}
+#haze{transition:opacity .45s,backdrop-filter .45s}
+.glass{background:rgba(255,255,255,.13);backdrop-filter:blur(44px) saturate(1.6);border:1px solid rgba(255,255,255,.22);box-shadow:0 30px 70px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.22)}
+.card{position:relative;flex:none;width:308px;height:173px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;letter-spacing:-.5px;transition:transform .28s cubic-bezier(.2,.9,.3,1.25),box-shadow .28s}
+.card i{position:absolute;right:14px;top:14px;width:12px;height:12px;border-radius:50%;background:#8b83ff;box-shadow:0 0 0 3px rgba(0,0,0,.28)}
+.card b{position:absolute;top:calc(100% + 14px);left:0;right:0;text-align:center;font-size:24px;font-weight:600;letter-spacing:0;opacity:0;text-shadow:0 2px 14px rgba(0,0,0,.75)}
+.card.on{transform:scale(1.14);box-shadow:0 34px 60px rgba(0,0,0,.55);z-index:2}
+.card.on::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%)}
+.card.on b{opacity:1}
+.layer{position:absolute;left:0;right:0;transition:transform .5s cubic-bezier(.25,.8,.25,1),opacity .35s}
+.row{display:flex;gap:40px;justify-content:center}
+.status{position:absolute;top:54px;right:80px;display:flex;align-items:center;gap:26px;padding:14px 28px;border-radius:40px;font-size:28px;font-weight:600}
+.status svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2}
+.clock{position:absolute;left:96px;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+.clock strong{display:block;font-size:150px;font-weight:200;letter-spacing:-4px;line-height:1}
+.clock span{display:block;font-size:34px;font-weight:400;margin-top:6px;opacity:.85}
+#help{position:fixed;left:14px;bottom:12px;font-size:13px;background:rgba(0,0,0,.72);padding:8px 14px;border-radius:8px}
+body.shot #help{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="wall" width="1920" height="1080"></canvas>
+  <div id="haze"></div>
+  <div id="ui"></div>
+</div>
+<div id="help">1 · 2 · 3 change direction. Arrows move. W changes the picture. Drop your own photo on the page.</div>
+<script>
+const apps=[
+ ["Youtube","#e0262b","#fff",1],["ZEE5","linear-gradient(135deg,#3b0a57,#8a1c9c)","#fff"],
+ ["JioHotstar","linear-gradient(135deg,#0b1a4a,#2450c8)","#fff"],["Netflix","#0b0b0b","#e50914"],
+ ["prime video","linear-gradient(135deg,#0f3a5c,#1a98e0)","#fff"]];
+const more=[["Play Store","#f4f5f7","#1f2430"],["Live TV","linear-gradient(135deg,#0d6e8c,#21b3d6)","#fff"],
+ ["YT Music","#8a1017","#fff"],["Play Games","#eef7ee","#17713a"],["TV Settings","linear-gradient(135deg,#3a4450,#687684)","#fff"]];
+const card=(a,on)=>`<div class="card${on?" on":""}" style="background:${a[1]};color:${a[2]}">${a[0]}${a[3]?"<i></i>":""}<b>${a[0]}</b></div>`;
+const row=(list,sel)=>`<div class="row">${list.map((a,i)=>card(a,i===sel)).join("")}</div>`;
+const gear=`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12l2-1-1-3-2.3.3-1.4-1.4L16.600 4.600l-3-1-1.6 1.7h0l-1.6-1.7-3 1 .3 2.3-1.4 1.4L4 8l-1 3 2 1-2 1 1 3 2.3-.3 1.4 1.4-.3 2.3 3 1 1.6-1.7 1.6 1.7 3-1-.3-2.3 1.4-1.4L20 16l1-3z"/></svg>`;
+const wifi=`<svg viewBox="0 0 24 24"><path d="M3 9a14 14 0 0118 0M6.5 13a9 9 0 0111 0M10 17a4 4 0 014 0"/></svg>`;
+const status=t=>`<div class="status glass">${wifi}${gear}${t?"<span>8:42</span>":""}</div>`;
+
+let dir=0,r=0,c=0,pic=0,photo=null;
+const views=[
+ // 1: picture, glass dock, everything else one press below
+ ()=>`${status(1)}
+  <div class="layer" style="top:${r?-560:0}px">
+    <div class="glass" style="position:absolute;left:66px;right:66px;top:770px;height:290px;border-radius:44px"></div>
+    <div style="position:absolute;left:0;right:0;top:816px">${row(apps,r?-1:c)}</div>
+    <div style="position:absolute;left:0;right:0;top:1130px">${row(more,r?c:-1)}</div>
+  </div>`,
+ // 2: soft colour field, centred grid, no boxes around anything
+ ()=>`${status(0)}
+  <div class="clock" style="top:80px"><strong style="font-size:110px">8:42</strong><span>Monday, 14 December</span></div>
+  <div class="layer" style="top:420px">${row(apps,r?-1:c)}<div style="height:110px"></div>${row(more,r?c:-1)}</div>`,
+ // 3: large clock over the picture, a small floating dock
+ ()=>`${status(0)}
+  <div class="clock" style="top:${r?-320:120}px;transition:top .5s"><strong>8:42</strong><span>Monday, 14 December</span></div>
+  <div class="layer" style="top:${r?-520:0}px">
+    <div class="glass" style="position:absolute;left:184px;width:1552px;top:806px;height:240px;border-radius:40px"></div>
+    <div style="position:absolute;left:0;right:0;top:838px;display:flex;gap:30px;justify-content:center">${apps.map((a,i)=>card(a,!r&&i===c).replace('style="','style="width:270px;height:132px;font-size:32px;')).join("")}</div>
+    <div style="position:absolute;left:0;right:0;top:1120px">${row(more,r?c:-1)}</div>
+  </div>`];
+
+function rnd(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+function ridge(g,R,y,amp,color){
+  let p=[y-amp*R(),y-amp*R()];
+  for(let k=0;k<7;k++){const n=[p[0]];for(let i=1;i<p.length;i++)n.push((p[i-1]+p[i])/2+(R()-.5)*amp/Math.pow(1.85,k),p[i]);p=n}
+  g.fillStyle=color;g.beginPath();g.moveTo(0,1080);p.forEach((v,i)=>g.lineTo(i/(p.length-1)*1920,v));g.lineTo(1920,1080);g.fill();
+}
+const scenes=[
+ {sky:["#1d2350","#6c4a86","#f08a6a","#ffd59a"],sun:[1360,540,"#fff0cf"],hills:["#b86f7e","#8a4f74","#5f3a64","#3b274c","#1f1831"],seed:11},
+ {sky:["#04121f","#0d3450","#2f7d8c","#b9e3d6"],sun:[520,420,"#f2fff6"],hills:["#4f8b93","#316575","#1d4557","#102c3b","#081a25"],seed:29},
+ {sky:["#2a2140","#3f4c86","#7f9fd0","#f3d9d2"],sun:[960,500,"#fff6ee"],hills:["#a7a3c4","#7d78a3","#57527e","#383458","#201d37"],seed:47}];
+function paint(){
+  const g=document.getElementById("wall").getContext("2d");
+  if(photo){const s=Math.max(1920/photo.width,1080/photo.height);g.drawImage(photo,(1920-photo.width*s)/2,(1080-photo.height*s)/2,photo.width*s,photo.height*s);return}
+  const S=scenes[pic],R=rnd(S.seed);
+  const sky=g.createLinearGradient(0,0,0,760);S.sky.forEach((v,i)=>sky.addColorStop(i/3,v));g.fillStyle=sky;g.fillRect(0,0,1920,1080);
+  const [x,y,col]=S.sun,glow=g.createRadialGradient(x,y,0,x,y,520);glow.addColorStop(0,col);glow.addColorStop(.09,col);glow.addColorStop(.1,"rgba(255,220,190,.45)");glow.addColorStop(1,"rgba(255,200,170,0)");g.fillStyle=glow;g.fillRect(0,0,1920,1080);
+  S.hills.forEach((h,i)=>{ridge(g,R,590+i*105,190-i*18,h);
+    const mist=g.createLinearGradient(0,560+i*105,0,700+i*105);mist.addColorStop(0,"rgba(255,220,215,0)");mist.addColorStop(1,`rgba(255,225,220,${.14-i*.025})`);g.fillStyle=mist;g.fillRect(0,560+i*105,1920,140)});
+}
+function draw(){
+  document.getElementById("ui").innerHTML=views[dir]();
+  const haze=document.getElementById("haze"),blur=dir===1?70:r?50:0;
+  haze.style.backdropFilter=`blur(${blur}px) saturate(1.3)`;
+  haze.style.background=dir===1?"rgba(10,10,22,.34)":r?"rgba(10,10,22,.38)":"linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 60%,rgba(0,0,0,.28))";
+}
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById("stage").style.transform=`scale(${s}) translate(-50%,-50%)`}
+addEventListener("resize",fit);
+addEventListener("keydown",e=>{
+  if("123".includes(e.key)){dir=e.key-1;r=0}
+  else if(e.key==="ArrowLeft")c=Math.max(0,c-1);
+  else if(e.key==="ArrowRight")c=Math.min(4,c+1);
+  else if(e.key==="ArrowDown")r=1;
+  else if(e.key==="ArrowUp")r=0;
+  else if(e.key.toLowerCase()==="w"){photo=null;pic=(pic+1)%3;paint()}
+  else return;
+  e.preventDefault();draw();
+});
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f||!f.type.startsWith("image/"))return;
+  const img=new Image();img.onload=()=>{photo=img;paint()};img.src=URL.createObjectURL(f)});
+const q=new URLSearchParams(location.search);
+dir=+q.get("v")||0;pic=+q.get("w")||0;r=+q.get("r")||0;c=+q.get("c")||0;
+if(q.has("shot"))document.body.className="shot";
+fit();paint();draw();
+</script>
+</body>
+</html>

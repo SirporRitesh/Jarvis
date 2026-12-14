@@ -29,6 +29,9 @@ fun ComposeTestRule.assertFocused(tag: String) {
     onNodeWithTag(tag).assertIsFocused()
 }
 
+/** To the first tile of the current row; rows do not let focus out sideways. */
+fun ComposeTestRule.toRowStart() = repeat(7) { left() }
+
 /** Hold OK long enough to count as a long press, then let go. */
 fun ComposeTestRule.longPressCenter() {
     waitForIdle()

@@ -32,13 +32,11 @@ class HomeScreenTest {
     @Test fun dpadDownReachesLibrary() {
         show()
         rule.down()
-        rule.assertFocused("tile:lib10")
+        rule.assertFocused("tile:lib12")
     }
 
     @Test fun dpadUpFromDockReachesSettingsButton() {
         show()
-        rule.up()
-        rule.assertFocused("shelf:open")
         rule.up()
         rule.assertFocused("settings")
     }

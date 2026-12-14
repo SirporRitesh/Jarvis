@@ -40,6 +40,8 @@ import tv.aura.launcher.ui.SideMargin
 import tv.aura.launcher.ui.TextDim
 import tv.aura.launcher.ui.TextPrimary
 import tv.aura.launcher.ui.TopMargin
+import tv.aura.launcher.ui.backdrop.glass
+import tv.aura.launcher.ui.sound.withClickSound
 import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
@@ -59,33 +61,34 @@ fun StatusBar(onSettings: () -> Unit, modifier: Modifier = Modifier) {
     val time = DateFormat.getTimeFormat(context).format(now)
     val date = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM"), now).toString()
 
-    Row(
-        modifier.fillMaxWidth().padding(start = SideMargin, end = SideMargin, top = TopMargin),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(time, color = TextPrimary, fontSize = 20.sp)
-        Text(date, color = TextDim, fontSize = 14.sp)
-        Box(Modifier.weight(1f))
-        NetworkIcon()
-        Surface(
-            onClick = onSettings,
-            modifier = Modifier.size(34.dp).testTag("settings").semantics { contentDescription = "Settings" },
-            shape = ClickableSurfaceDefaults.shape(CircleShape),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color(0x14FFFFFF),
-                focusedContainerColor = Color(0x40FFFFFF),
-                pressedContainerColor = Color(0x40FFFFFF),
-            ),
+    Box(modifier.fillMaxWidth().padding(end = SideMargin, top = TopMargin), contentAlignment = Alignment.CenterEnd) {
+        Row(
+            Modifier.glass(CircleShape).padding(start = 18.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Our own gear: a ring with eight teeth.
-            Canvas(Modifier.padding(8.dp).size(18.dp)) {
-                val r = size.minDimension / 2
-                drawCircle(TextPrimary, r * 0.55f, style = Stroke(r * 0.28f))
-                for (i in 0 until 8) {
-                    val a = Math.PI / 4 * i
-                    val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
-                    drawLine(TextPrimary, center + dir * (r * 0.68f), center + dir * r, r * 0.26f, StrokeCap.Round)
+            Text(date, color = TextPrimary.copy(alpha = 0.75f), fontSize = 13.sp)
+            Text(time, color = TextPrimary, fontSize = 16.sp)
+            NetworkIcon()
+            Surface(
+                onClick = withClickSound(onSettings),
+                modifier = Modifier.size(30.dp).testTag("settings").semantics { contentDescription = "Settings" },
+                shape = ClickableSurfaceDefaults.shape(CircleShape),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color.Transparent,
+                    focusedContainerColor = Color(0x40FFFFFF),
+                    pressedContainerColor = Color(0x40FFFFFF),
+                ),
+            ) {
+                // Our own gear: a ring with eight teeth.
+                Canvas(Modifier.padding(7.dp).size(16.dp)) {
+                    val r = size.minDimension / 2
+                    drawCircle(TextPrimary, r * 0.55f, style = Stroke(r * 0.28f))
+                    for (i in 0 until 8) {
+                        val a = Math.PI / 4 * i
+                        val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
+                        drawLine(TextPrimary, center + dir * (r * 0.68f), center + dir * r, r * 0.26f, StrokeCap.Round)
+                    }
                 }
             }
         }
@@ -119,7 +122,7 @@ private fun NetworkIcon() {
         Link.ETHERNET -> "Ethernet connected"
         Link.NONE -> "No network"
     }
-    Canvas(Modifier.size(20.dp).semantics { contentDescription = description }) {
+    Canvas(Modifier.size(17.dp).semantics { contentDescription = description }) {
         val w = size.width
         val h = size.height
         val color = if (link == Link.NONE) TextDim.copy(alpha = 0.4f) else TextPrimary

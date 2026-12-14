@@ -1,6 +1,6 @@
 package tv.aura.launcher.ui.settings
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.aura.launcher.config.Tile
-import tv.aura.launcher.ui.CanvasColor
+import tv.aura.launcher.ui.backdrop.Backdrop
+import tv.aura.launcher.ui.sound.dpadSounds
 import tv.aura.launcher.ui.SideMargin
 import tv.aura.launcher.ui.TextDim
 import tv.aura.launcher.ui.TextPrimary
@@ -62,10 +63,12 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
         runCatching { first.requestFocus() }
     }
 
+    Box {
+    Backdrop { 1f }
     Column(
         modifier
             .fillMaxSize()
-            .background(CanvasColor)
+            .dpadSounds()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = SideMargin, vertical = TopMargin),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,6 +129,7 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
                 }
             }
         }
+    }
     }
 }
 
