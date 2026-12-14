@@ -5,6 +5,16 @@ import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import tv.aura.launcher.ui.settings.SettingsState
+import tv.aura.launcher.ui.settings.SettingsScreen
+import tv.aura.launcher.ui.settings.SettingsActions
+import tv.aura.launcher.config.setHidden
+import tv.aura.launcher.config.LauncherConfig
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.BackHandler
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -30,15 +40,47 @@ class MainActivity : ComponentActivity() {
             val layout = remember(apps, config) {
                 config?.let { buildLayout(apps, it) } ?: HomeLayout(emptyList(), emptyList(), emptyList(), emptyList())
             }
-            HomeScreen(
-                layout,
-                onOpen = ::open,
-                onSettings = ::openTvSettings,
-                onEdit = { change -> lifecycleScope.launch { app.config.update(change) } },
-                onAppInfo = ::openAppInfo,
-            )
+            fun edit(change: (LauncherConfig) -> LauncherConfig) {
+                lifecycleScope.launch { app.config.update(change) }
+            }
+            var inSettings by rememberSaveable { mutableStateOf(false) }
+            // Keeps the home screen's focus and scroll while Settings is open.
+            val screens = rememberSaveableStateHolder()
+            screens.SaveableStateProvider(if (inSettings) "settings" else "home") {
+                if (inSettings) {
+                    BackHandler { inSettings = false }
+                    SettingsScreen(
+                        SettingsState(
+                            hidden = layout.hidden,
+                            redirectHome = config?.redirectHome == true,
+                            serviceEnabled = false,
+                            youtubeRedirect = config?.youtubeRedirect == true,
+                        ),
+                        object : SettingsActions {
+                            override fun unhide(pkg: String) = edit { it.setHidden(pkg, false) }
+                            override fun open(tile: Tile) = this@MainActivity.open(tile)
+                            override fun setRedirectHome(on: Boolean) = edit { it.copy(redirectHome = on) }
+                            override fun setYoutubeRedirect(on: Boolean) = edit { it.copy(youtubeRedirect = on) }
+                            override fun openTvSettings() = this@MainActivity.openTvSettings()
+                            override fun restoreStock() = notReady()
+                        },
+                    )
+                } else {
+                    HomeScreen(
+                        layout,
+                        onOpen = ::open,
+                        onSettings = { inSettings = true },
+                        onEdit = ::edit,
+                        onAppInfo = ::openAppInfo,
+                    )
+                }
+            }
         }
     }
+
+    // The Home button service arrives in a later step.
+    private fun notReady() =
+        Toast.makeText(this, "Not active yet: Google TV is still your home screen", Toast.LENGTH_LONG).show()
 
     private fun open(tile: Tile) = start(
         Intent(Intent.ACTION_MAIN)
