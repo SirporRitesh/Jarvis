@@ -11,7 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import tv.aura.launcher.config.LauncherConfig
+import tv.aura.launcher.config.HomeLayout
 import tv.aura.launcher.config.Tile
 import tv.aura.launcher.config.buildLayout
 import tv.aura.launcher.ui.home.HomeScreen
@@ -19,10 +19,14 @@ import tv.aura.launcher.ui.home.HomeScreen
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val repository = (application as AuraApp).apps
+        val app = application as AuraApp
         setContent {
-            val apps by repository.apps.collectAsStateWithLifecycle()
-            val layout = remember(apps) { buildLayout(apps, LauncherConfig()) }
+            val apps by app.apps.apps.collectAsStateWithLifecycle()
+            // null until read, so the first-run Dock never flashes over a saved one.
+            val config by app.config.config.collectAsStateWithLifecycle(null)
+            val layout = remember(apps, config) {
+                config?.let { buildLayout(apps, it) } ?: HomeLayout(emptyList(), emptyList(), emptyList(), emptyList())
+            }
             HomeScreen(layout, onOpen = ::open, onMenu = {}, onSettings = ::openTvSettings)
         }
     }
