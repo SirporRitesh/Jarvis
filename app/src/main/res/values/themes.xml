@@ -1,0 +1,6 @@
+<resources>
+    <color name="canvas">#07080B</color>
+    <style name="Theme.Aura" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+    </style>
+</resources>
