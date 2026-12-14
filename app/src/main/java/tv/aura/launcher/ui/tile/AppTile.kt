@@ -83,7 +83,8 @@ fun FolderTileView(
     val context = LocalContext.current
     FocusableTile(folder.folder.name, Accent, onClick, onClick, onFocused, modifier) {
         Column(
-            Modifier.fillMaxSize().background(Color(0x1FFFFFFF)).padding(16.dp),
+            // Opaque, so the focus glow behind the tile does not show through it.
+            Modifier.fillMaxSize().background(Color(0xFF262833)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             folder.tiles.take(4).chunked(2).forEach { row ->
