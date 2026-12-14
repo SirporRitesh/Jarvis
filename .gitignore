@@ -5,3 +5,9 @@ apk/
 *.apk
 .kotlin/
 .superpowers/
+patch/tools/
+patch/work/
+patch/out/
+patch/*.apk
+# signing key for the patched TizenTube build: never commit, never lose
+signing/

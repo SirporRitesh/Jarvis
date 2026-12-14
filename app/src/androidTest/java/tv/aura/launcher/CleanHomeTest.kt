@@ -1,6 +1,9 @@
 package tv.aura.launcher
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -43,9 +46,17 @@ class CleanHomeTest {
         for (name in listOf("Bravo", "Charlie", "Delta")) rule.onNodeWithText(name).assertDoesNotExist()
     }
 
-    @Test fun tizenTubeCardSaysYoutube() {
+    @Test fun tizenTubeCardShowsTheSavedArtworkAndIsNamedYoutube() {
         show()
-        rule.onNodeWithText("Youtube", useUnmergedTree = true).assertExists()
+        rule.waitForIdle()
+        rule.onNodeWithTag("tile:$TIZENTUBE").assertContentDescriptionEquals("Youtube")
+        val pixels = rule.onNodeWithTag("tile:$TIZENTUBE").captureToImage().toPixelMap()
+        var red = 0
+        for (x in 0 until pixels.width) for (y in 0 until pixels.height) {
+            val c = pixels[x, y]
+            if (c.red > 0.85f && c.green < 0.15f && c.blue < 0.35f) red++
+        }
+        assertTrue("red pixels: $red", red > pixels.width * pixels.height / 50)
     }
 
     @Test fun onlyTheFocusedTileIsLarger() {

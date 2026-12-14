@@ -1,6 +1,7 @@
 # Aura TV Launcher: design and technical blueprint
 
 **Status: APPROVED by the owner on 2026-12-14**, including section 0 changes #1 to #7 and spotlight option (a); sections 3 and 4 revised the same day at the owner's direction. Project folder: `D:\TVLauncher`. Plan: `docs/superpowers/plans/2026-12-14-aura-tv-launcher.md`.
+**Paused 2026-12-14** after Slices 1-3 and one redesign; the owner will revisit the UI design. Current state: `context.md`.
 Evidence tags: **[TV]** read from the TV over ADB (read-only), **[DOC]** published source, **[UNTESTED]** my expectation, to be proven.
 
 ## 0. Changes to your spec (please approve)

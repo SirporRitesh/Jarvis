@@ -26,19 +26,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import tv.aura.launcher.R
 import tv.aura.launcher.config.Badge
 import tv.aura.launcher.config.FolderTile
 import tv.aura.launcher.config.TIZENTUBE
@@ -68,23 +68,14 @@ fun AppTile(
     FocusableTile(tile.label, onClick, onLongClick, onFocused, modifier, badge = tile.badge) {
         val loaded = art
         when {
-            // Our own card: the app's artwork does not carry the name the family knows it by.
-            tile.app.packageName == TIZENTUBE -> Wordmark(tile.label)
+            // The owner's card: the app's own artwork does not say what the family calls it.
+            tile.app.packageName == TIZENTUBE ->
+                Image(painterResource(R.drawable.yt_card), contentDescription = null, modifier = Modifier.fillMaxSize())
             loaded != null -> Image(loaded.bitmap, contentDescription = null, modifier = Modifier.fillMaxSize())
             else -> Box(Modifier.fillMaxSize().background(PlateColor), contentAlignment = Alignment.Center) {
                 Text(tile.label.take(1).uppercase(), color = TextPrimary, fontSize = 24.sp)
             }
         }
-    }
-}
-
-@Composable
-private fun Wordmark(text: String) {
-    Box(
-        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF2B2D3A), Color(0xFF14151D)))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
