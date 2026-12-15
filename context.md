@@ -106,6 +106,7 @@ Fix 3 and 4 before Aura becomes the Home screen. Full ledger: `.superpowers/sdd/
 
 ## Airtel Xstream Box (HDMI 1; Airtel 4K Xstream IPTV1-VT, model `UIW4078ATL`)
 - USB/wireless debugging is locked by operator firmware, so **no ADB on this box**.
+- **TO VERIFY (owner will check 2026-12-16):** the box's real IP. The Gemini notes say `192.168.1.128`; the owner remembers `192.168.1.13`. Neither answered a ping from the PC on 2026-12-15 (box probably in standby). Read it on the box under Settings, Network, then correct this section and the static-IP / gateway lines below.
 - Wi-Fi uses a static IP (`192.168.1.128`, gateway `192.168.1.1`, prefix 24) with **DNS 1 `94.140.14.49` and DNS 2 `94.140.14.59`**: the owner's personal AdGuard DNS profile on `adguard-dns.io`, linked to the home's public IP. If Airtel Fiber reassigns the public IP (for example after a router reboot), relink it on `adguard-dns.io`.
 - Allowlist rule `@@||conviva.com^` stops ZEE5 showing `Error Code: [ATV] MC-500` during playback. `doubleclick.net`, `googlesyndication.com`, `adtrafficquality.google`, `criteo.net` and `app-measurement.com` stay blocked.
 - If MC-500 returns, check the AdGuard DNS query log at the time of the error for an ad-stitching or analytics domain that needs an exception.
