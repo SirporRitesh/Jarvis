@@ -1,4 +1,4 @@
-# TVLauncher: where we are (saved 2026-12-14, night, at wrap-up)
+# TVLauncher: where we are (saved 2026-12-15)
 
 ## Start here
 - **Work is paused.** The owner will come back later to redesign the custom launcher UI. Ask what they want before changing it.
@@ -12,6 +12,10 @@
   `adb shell settings delete global private_dns_mode` and `adb shell settings delete global private_dns_specifier`
 - Developer options and wireless debugging are on (turned on by the owner).
 - Stock YouTube is untouched. **The Aura launcher has never been installed on the TV.**
+- **YouTube remote button now opens the patched "Youtube"** (installed 2026-12-15 with the owner's OK; owner confirmed it works). Helper app `tv.aura.keyhook` (module `keyhook/`): an accessibility service that swallows `KEYCODE_BUTTON_3` (190) and starts `io.gh.reisxd.tizentube.cobalt`. Why it is needed: TCL's `launcherx:coreservices` (`GlobalKeyListener`) launches the package `com.google.android.youtube.tv` by name, so renaming or re-icon-ing TizenTube cannot redirect it.
+  - TCL's `TclAppBoot` blocks background binds from new apps (`callee_doesn't_have_OP_AUTO_START_permission`). Fix, needed again after any reinstall: `adb shell cmd appops set tv.aura.keyhook AUTO_START allow`, then switch the service on: `adb shell settings put secure enabled_accessibility_services tv.aura.keyhook/tv.aura.keyhook.YouTubeKeyService`.
+  - If TizenTube is missing the button does nothing (no fallback to stock). To undo: `adb uninstall tv.aura.keyhook` and `adb shell settings put secure enabled_accessibility_services ""`.
+  - Build: `./gradlew :keyhook:assembleDebug`, APK in `keyhook/build/outputs/apk/debug/`.
 
 ## Updating the patched "Youtube"
 1. Put the new official **32-bit** APK at `apk/cobalt-arm.apk`.
@@ -87,6 +91,23 @@ Fix 3 and 4 before Aura becomes the Home screen. Full ledger: `.superpowers/sdd/
 - Already told the owner: no patching of YouTube / ZEE5 / JioHotstar apps to remove ads and no disguising the account to get paid ad-free. Alternatives offered: YouTube Premium Lite, or a helper that mutes / presses Skip.
 
 ## Needs the owner in front of the TV
-- Press the remote's YouTube button while ADB runs `getevent -lq` (probably `BUTTON_3`, unconfirmed), later test it with an accessibility-service build. Wanted: that button opens TizenTube.
 - Check media sessions (for "now playing").
 - Stock YouTube is a system app, so `tizentube-bridge` is not expected to install.
+
+## Boot / lag audit of the TCL TV (2026-12-15, read-only, nothing changed)
+- Owner's complaint: after every boot the first seconds lag and input is delayed; fine for a few days after a clean start, then it comes back.
+- Findings: storage fine (19% used). RAM is the problem: 2.4 GB total, about 650 of 900 MB swap in use, load average about 22 on 4 cores, about 900 MB available including cache. `katniss:interactor` (Google voice) used about 28% CPU in one sample.
+- Many apps stay loaded: YouTube, TizenTube, Spotify, Katniss (3 processes, about 400 MB), Play Store (2), Ambient/dreamx plus smarthome (about 240 MB), `setupwraith` (about 75 MB), TCL game bar, Miracast, AirPlay.
+- Third-party apps installed: Apple TV, Spotify, Jio Games, Red Ball 4, Vector Unit game, SonyLIV, ZEE5, JioHotstar, plus our TizenTube and `tv.aura.keyhook`.
+- A custom launcher would not fix this: stock `launcherx` is a system app and keeps running. Animation scale 0.5x was rejected by the owner (they do not want the feel toned down) and it would not free memory anyway.
+- Owner's decisions so far (nothing done yet; owner said "hold this for a moment"): uninstall unused apps later; no need for `setupwraith` (re-enable with `pm enable` if an account needs adding); wants unneeded TCL apps gone but keep Apple AirPlay (`com.tcl.airplay2`, `com.mediatek.AirplayAPK`, `com.mediatek.airplaydaemon`) and Miracast; keep Katniss because the remote's mic button needs it; Ambient mode question unanswered; the owner will switch off personalised recommendations in the TV's own settings (not reachable over ADB).
+- **Never disable the core TCL packages**: `com.tcl.tv`, `com.tcl.tvinput`, `com.tcl.systemserver`, `com.tcl.providers.config`, `com.tcl.inputmethod.international`, `com.tcl.globalkeyoverlay`. They run HDMI, live TV, the remote and the keyboard. Disable only clearly optional ones (`gamebar`, `hotelmenu`, `hearaid`, `exhibit`), with the owner approving the exact list. Use `pm disable-user --user 0`, which is reversible.
+- Next step: take a snapshot right after a reboot and compare. Needs wireless debugging re-authorised after the reboot.
+
+## Airtel Xstream Box (HDMI 1; Airtel 4K Xstream IPTV1-VT, model `UIW4078ATL`)
+- USB/wireless debugging is locked by operator firmware, so **no ADB on this box**.
+- Wi-Fi uses a static IP (`192.168.1.128`, gateway `192.168.1.1`, prefix 24) with **DNS 1 `94.140.14.49` and DNS 2 `94.140.14.59`**: the owner's personal AdGuard DNS profile on `adguard-dns.io`, linked to the home's public IP. If Airtel Fiber reassigns the public IP (for example after a router reboot), relink it on `adguard-dns.io`.
+- Allowlist rule `@@||conviva.com^` stops ZEE5 showing `Error Code: [ATV] MC-500` during playback. `doubleclick.net`, `googlesyndication.com`, `adtrafficquality.google`, `criteo.net` and `app-measurement.com` stay blocked.
+- If MC-500 returns, check the AdGuard DNS query log at the time of the error for an ad-stitching or analytics domain that needs an exception.
+- DNS cannot remove ZEE5's in-video ads (stitched in by ZEE5's servers); it only cuts banner and tracker ads. Owner was told; no patching of ZEE5 (see "Ad blocking so far").
+- Next: check that ZEE5 stays stable on the box over a full episode.

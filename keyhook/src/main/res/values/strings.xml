@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Youtube button</string>
+    <string name="service_description">Makes the YouTube remote button open the patched Youtube app.</string>
+</resources>
