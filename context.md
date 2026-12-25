@@ -11,6 +11,7 @@
 - **Private DNS `dns.adguard-dns.com`** (set in an earlier session, not rechecked at wrap-up). Before: not set. To undo:
   `adb shell settings delete global private_dns_mode` and `adb shell settings delete global private_dns_specifier`
 - Developer options and wireless debugging are on (turned on by the owner).
+- Status 2026-12-19 (owner's recap, TV not touched this session): TV is a TCL 65T8D, Android 14 (API 34), 1920x1080 at 320 dpi. Private DNS `dns.adguard-dns.com` is set. The custom launcher (Slices 1-3) stays paused and stock `launcherx` is still the home launcher. The PC's C: drive cleanup freed about 12 GB or more (about 31 GB free).
 - Stock YouTube is untouched. **The Aura launcher has never been installed on the TV.**
 - **YouTube remote button now opens the patched "Youtube"** (installed 2026-12-15 with the owner's OK; owner confirmed it works). Helper app `tv.aura.keyhook` (module `keyhook/`): an accessibility service that swallows `KEYCODE_BUTTON_3` (190) and starts `io.gh.reisxd.tizentube.cobalt`. Why it is needed: TCL's `launcherx:coreservices` (`GlobalKeyListener`) launches the package `com.google.android.youtube.tv` by name, so renaming or re-icon-ing TizenTube cannot redirect it.
   - TCL's `TclAppBoot` blocks background binds from new apps (`callee_doesn't_have_OP_AUTO_START_permission`). Fix, needed again after any reinstall: `adb shell cmd appops set tv.aura.keyhook AUTO_START allow`, then switch the service on: `adb shell settings put secure enabled_accessibility_services tv.aura.keyhook/tv.aura.keyhook.YouTubeKeyService`.
@@ -26,6 +27,21 @@
 - TizenTube's own in-app update cannot install over our signature.
 - Rollback: uninstall, then install `patch/tv-original.apk` (git-ignored copy of the official 2.0.3).
 - The TV's home row crops square icons to a circle, so the dot sits inside the circle on the icon.
+
+## Jarvis (was Bard), the ask-anything TV app (2026-12-25, in progress)
+- Spec `docs/superpowers/specs/2026-12-25-bard-tv-app-design.md`, steps `docs/superpowers/plans/2026-12-25-bard-tv-app.md`, module `bard/`. Not committed yet.
+- Owner chose free Tavily search plus Gemini: Google Search grounding is refused on the Gemini free key. Keys are in `local.properties`; the APK contains them, so do not share it.
+- Done: built; typed questions, follow-ups, pictures, error message and silent-mic message checked on the emulator. Pressing Retry not tested.
+- Owner renamed it **Jarvis**: calls the user "Sir" (the brother uses it too), reads status lines and answers aloud with the Google TTS British voice `en-gb-x-rjs` (not a copy of the film voice). Module `bard/` and package `tv.aura.bard` keep the old name.
+- 2026-12-26: app tile is **J.A.R.V.I.S.** with `JarvisIcon.png` art. Installed **Sherpa-ONNX TTS Engine 2.0.4** (`com.k2fsa.sherpa.onnx.tts.engine`, voice `en_GB-alan-low`, APK in `tts/`), with `appops AUTO_START allow`. Jarvis uses it for English and Google TTS for Hindi/Telugu. **The TV system speech setting was not changed.**
+- To remove Alan: `adb -s 192.168.1.5:5555 uninstall com.k2fsa.sherpa.onnx.tts.engine` (Jarvis falls back to Google). Time to first sound, per sentence: Alan low 2.2-3.8 s, Alan medium 4.2-5.2 s, Google online about 0.4 s once loaded.
+- 2026-12-26 (later): speech now goes to **Fish Audio** (`s2.1-pro-free`), Google as fallback after 5 s or any non-200; Alan is no longer used by the code. Set `FISH_API_KEY` and `FISH_REFERENCE_ID` in `local.properties` (blank key = Google only). Declined reference_id `05b36da8…` (film J.A.R.V.I.S.). Tested on the emulator against a stand-in server only, never real Fish. Not on the TV.
+- Declined: cloned film J.A.R.V.I.S. voice models (imitate a real actor). Includes `vishalrao8/piper-jarvis-high` (2026-12-26).
+- 2026-12-26: Stop button next to the mic while speaking; Back and Play/Pause also stop. Checked on the emulator (audio off). **Not installed on the TV yet.**
+- Bard chats like an assistant, Indian formats, default city Ravet, Pune. It searches when the model asks (`SAY:`/`SEARCH:` reply, up to 3 times, advanced Tavily = 2 credits, about 500 searches a month).
+- Free tier: the bigger Flash models allow only 20 requests a day, so only Flash-Lite is used, with high thinking when reading search results. It can still slip (once gave Finn Allen the wrong team). Paid Gemini is the fix if the owner wants it.
+- On the TV: `tv.aura.bard` and the throwaway `tv.aura.bardmic` installed (adb `192.168.1.5:5555`), neither opened by us.
+- Next: voice test on the TV in English, Hindi, Telugu (silence threshold 1200 in `Logic.kt` is a guess); SonyLIV button to Bard via `keyhook/` (need its key code); try the remote mic button while Bard is open; then remove `spike/` and `tv.aura.bardmic`.
 
 ## Goal
 - A personal launcher ("Aura") for the family's Google TV: no ads, custom UI, and a way back to the original launcher at any time.
@@ -105,10 +121,12 @@ Fix 3 and 4 before Aura becomes the Home screen. Full ledger: `.superpowers/sdd/
 - Next step: take a snapshot right after a reboot and compare. Needs wireless debugging re-authorised after the reboot.
 
 ## Airtel Xstream Box (HDMI 1; Airtel 4K Xstream IPTV1-VT, model `UIW4078ATL`)
-- USB/wireless debugging is locked by operator firmware, so **no ADB on this box**.
-- **TO VERIFY (owner will check 2026-12-16):** the box's real IP. The Gemini notes say `192.168.1.128`; the owner remembers `192.168.1.13`. Neither answered a ping from the PC on 2026-12-15 (box probably in standby). Read it on the box under Settings, Network, then correct this section and the static-IP / gateway lines below.
-- Wi-Fi uses a static IP (`192.168.1.128`, gateway `192.168.1.1`, prefix 24) with **DNS 1 `94.140.14.49` and DNS 2 `94.140.14.59`**: the owner's personal AdGuard DNS profile on `adguard-dns.io`, linked to the home's public IP. If Airtel Fiber reassigns the public IP (for example after a router reboot), relink it on `adguard-dns.io`.
-- Allowlist rule `@@||conviva.com^` stops ZEE5 showing `Error Code: [ATV] MC-500` during playback. `doubleclick.net`, `googlesyndication.com`, `adtrafficquality.google`, `criteo.net` and `app-measurement.com` stay blocked.
-- If MC-500 returns, check the AdGuard DNS query log at the time of the error for an ad-stitching or analytics domain that needs an exception.
-- DNS cannot remove ZEE5's in-video ads (stitched in by ZEE5's servers); it only cuts banner and tracker ads. Owner was told; no patching of ZEE5 (see "Ad blocking so far").
-- Next: check that ZEE5 stays stable on the box over a full episode.
+- USB/wireless debugging is greyed out and locked by operator firmware, so **no ADB, no auto-clicker, no sideloading on this box**.
+- Box IP is unverified and now moot while on DHCP. The Gemini notes said `192.168.1.128`; the owner remembered `192.168.1.13`; neither answered a ping on 2026-12-15. Only matters if static DNS is tried again.
+- **Status as of 2026-12-19: the box is back on DHCP** (no static IP, no custom DNS), so the family can watch without playback errors. The static settings below are what was tried; the box's current address is whatever the router hands out.
+- Tried: static Wi-Fi (`192.168.1.128`, gateway `192.168.1.1`, prefix 24) with public AdGuard DNS (`94.140.14.14` / `94.140.15.15`), then the owner's personal AdGuard DNS profile on `adguard-dns.io` (`94.140.14.49` and a second server, recorded as `94.140.15.59` in the owner's latest note but `94.140.14.59` earlier; check the profile page), linked to public IP `122.170.195.100`. If Airtel Fiber reassigns the public IP, a linked profile needs relinking.
+- Result: blocking ads made ZEE5 throw **`Error Code: [ATV] MC-500`** mid-episode; each Retry rewinds the video slightly. Allowlisting `@@||conviva.com^` helped only briefly, with `doubleclick.net`, `googlesyndication.com`, `adtrafficquality.google`, `criteo.net` and `app-measurement.com` still blocked.
+- After a ZEE5 app update MC-500 appeared more often. Likely cause: ZEE5's player expects an answer from the blocked ad domains and errors when it gets none. DNS blocking on this app is not a stable fix.
+- DNS cannot remove ZEE5's in-video ads anyway (stitched in by ZEE5's servers); it only cuts banner and tracker ads. No patching of ZEE5 (see "Ad blocking so far").
+- ZEE5 on the TCL TV asks for a paid plan: the family's ZEE5 comes bundled with the Airtel Wi-Fi / Xstream plan and works only on the box.
+- **Decision: leave the box on DHCP.** Do not retry DNS blocking unless a new idea comes up.

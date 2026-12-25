@@ -11,3 +11,11 @@ patch/out/
 patch/*.apk
 # signing key for the patched TizenTube build: never commit, never lose
 signing/
+tts/
+
+local.properties
+*.apk
+signing/
+keystore.pass
+context.md
+DESIGN.md

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bard mockup</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; height: 100vh; overflow: hidden; font-family: "Google Sans", "Google Sans Text", "Segoe UI", Roboto, sans-serif; color: #e3e3e3; }
+  /* 960x540 is the TV's size in dp; scaled to fit the window */
+  #tv { position: absolute; left: 50%; top: 50%; width: 960px; height: 540px; background: #131314; overflow: hidden; }
+  .view { position: absolute; inset: 0; display: none; }
+  .view.on { display: block; }
+  #home::before { content: ""; position: absolute; left: 50%; top: 56%; width: 760px; height: 300px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(49,104,255,.22), transparent); }
+  h1 { position: absolute; top: 170px; width: 100%; text-align: center; font-size: 36px; font-weight: 500; }
+  h1 span { background: linear-gradient(90deg, #4796e3, #9177c7, #ca6673); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bar { position: absolute; left: 160px; width: 640px; height: 64px; border-radius: 32px; background: #1e1f20; display: flex; align-items: center; padding: 0 10px 0 26px; gap: 8px; }
+  #home .bar { top: 250px; }
+  #chat .bar { bottom: 22px; }
+  .field { flex: 1; height: 44px; line-height: 44px; border-radius: 22px; padding: 0 10px; font-size: 18px; color: #9a9b9c; white-space: nowrap; overflow: hidden; }
+  .btn { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .f { transition: transform .2s, box-shadow .2s, background .2s; }
+  .f.focus { background: #333537; box-shadow: 0 0 0 2px #a8c7fa, 0 0 18px rgba(168,199,250,.45); }
+  .btn.focus { transform: scale(1.12); }
+  svg { width: 24px; height: 24px; fill: #e3e3e3; }
+  #scroll { position: absolute; top: 0; bottom: 104px; left: 0; right: 0; overflow: hidden; scroll-behavior: smooth; padding: 30px 160px 10px; }
+  .q { margin-left: auto; width: fit-content; max-width: 440px; background: #1e1f20; border-radius: 22px 4px 22px 22px; padding: 12px 20px; font-size: 18px; margin-bottom: 22px; }
+  .a { position: relative; padding-left: 40px; font-size: 19px; line-height: 1.55; margin-bottom: 26px; }
+  .spark { position: absolute; left: 0; top: 3px; width: 24px; height: 24px; }
+  .a p { margin-bottom: 12px; }
+  .a h3 { font-size: 21px; font-weight: 500; margin: 16px 0 8px; }
+  .a ul { margin: 0 0 12px 22px; }
+  .a b { color: #fff; font-weight: 600; }
+  .pics { display: flex; gap: 12px; margin: 4px 0 14px; }
+  .pic { width: 176px; height: 108px; border-radius: 14px; background: linear-gradient(135deg, #2a3b55, #3b2f4a); display: flex; align-items: flex-end; padding: 8px 10px; font-size: 13px; color: #c4c7c5; }
+  .src { font-size: 14px; color: #9a9b9c; }
+  .think { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; transform: scale(.75) rotate(45deg); } }
+  #listen { background: rgba(19,19,20,.97); z-index: 2; text-align: center; }
+  #listen .orb { width: 92px; height: 92px; margin: 150px auto 34px; border-radius: 50%; background: linear-gradient(135deg, #4796e3, #9177c7, #ca6673); display: flex; align-items: center; justify-content: center; animation: ring 1.4s ease-out infinite; }
+  #listen .orb svg { width: 40px; height: 40px; fill: #fff; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(145,119,199,.55); } 100% { box-shadow: 0 0 0 36px rgba(145,119,199,0); } }
+  #heard { font-size: 28px; min-height: 40px; }
+  #help { position: fixed; bottom: 8px; width: 100%; text-align: center; font-size: 13px; color: #777; }
+</style>
+</head>
+<body>
+<div id="tv">
+  <div class="view on" id="home">
+    <h1><span id="hello"></span></h1>
+    <div class="bar">
+      <div class="field f" data-act="type">Ask Bard</div>
+      <div class="btn f focus" data-act="mic" aria-label="Speak"></div>
+    </div>
+  </div>
+  <div class="view" id="chat">
+    <div id="scroll"></div>
+    <div class="bar">
+      <div class="field f" data-act="type">Ask a follow-up</div>
+      <div class="btn f" data-act="mic" aria-label="Speak"></div>
+      <div class="btn f" data-act="new" aria-label="New chat"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></div>
+    </div>
+  </div>
+  <div class="view" id="listen">
+    <div class="orb"></div>
+    <div id="heard"></div>
+  </div>
+</div>
+<div id="help">Arrows move and scroll · Enter selects · M = remote mic button · Esc = Back · answers here are made-up samples</div>
+<script>
+const $ = s => document.querySelector(s);
+const MIC = '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>';
+const SPARK = '<svg class="spark" viewBox="0 0 24 24"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#4796e3"/><stop offset="1" stop-color="#ca6673"/></linearGradient></defs><path style="fill:url(#g)" d="M12 1c.6 6 5 10.4 11 11-6 .6-10.4 5-11 11-.6-6-5-10.4-11-11C7 11.400 11.400 7 12 1z"/></svg>';
+document.querySelectorAll('[data-act=mic], .orb').forEach(e => e.innerHTML = MIC);
+
+const greetings = ['Hello, Ritesh', 'What’s on your mind, Ritesh?', 'Ritesh returns!', 'Where should we start, Ritesh?', 'Good to see you, Ritesh', 'Ask away, Ritesh'];
+let last = -1;
+function greet() {
+  let i; do { i = Math.floor(Math.random() * greetings.length); } while (i === last);
+  $('#hello').textContent = greetings[last = i];
+}
+
+const samples = [
+  ['Does Finn Allen have a match today?',
+   '<p><b>Yes, Finn Allen plays this evening.</b> (Sample text, not a real fixture.)</p><h3>Match details</h3><ul><li><b>Game:</b> Team A vs Team B</li><li><b>Time:</b> 7:00 PM IST</li><li><b>Venue:</b> Sample Stadium</li></ul><p>He is expected to open the batting. Ask me about the line-ups or recent form if you like.</p><div class="src">Searched Google · 3 sources</div>'],
+  ['Show me what the Northern Lights look like',
+   '<p>The <b>Northern Lights</b> are curtains of coloured light in the night sky near the Arctic.</p><div class="pics"><div class="pic">picture 1</div><div class="pic">picture 2</div><div class="pic">picture 3</div></div><h3>Why the colours differ</h3><ul><li><b>Green:</b> oxygen, the most common</li><li><b>Red:</b> oxygen much higher up</li><li><b>Blue and purple:</b> nitrogen</li></ul>']
+];
+let turn = 0, view = 'home', timers = [];
+
+function items() { return [...document.querySelectorAll('#' + view + ' .f')]; }
+function focus(el) { document.querySelectorAll('.f').forEach(e => e.classList.remove('focus')); el.classList.add('focus'); }
+function show(v) { view = v; document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === v)); }
+function home() { timers.forEach(clearTimeout); turn = 0; $('#scroll').innerHTML = ''; greet(); show('home'); focus($('#home [data-act=mic]')); }
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+function listen() {
+  if (view === 'listen') return;
+  const back = view, q = samples[turn % samples.length][0];
+  show('listen'); view = 'listen';
+  $('#listen').dataset.back = back;
+  if (back === 'chat') $('#chat').classList.add('on');
+  $('#heard').textContent = 'Listening…';
+  q.split(' ').forEach((w, i, all) => later(() => $('#heard').textContent = all.slice(0, i + 1).join(' '), 700 + i * 220));
+  later(ask, 1100 + q.split(' ').length * 220);
+}
+function ask() {
+  const [q, a] = samples[turn++ % samples.length];
+  show('chat'); focus($('#chat [data-act=mic]'));
+  const box = $('#scroll');
+  box.insertAdjacentHTML('beforeend', '<div class="q">' + q + '</div><div class="a"><div class="think">' + SPARK + '</div></div>');
+  const qs = box.querySelectorAll('.q'), qe = qs[qs.length - 1], ae = box.lastElementChild;
+  box.scrollTop = qe.offsetTop - 30;
+  later(() => { ae.innerHTML = SPARK + a; box.scrollTop = qe.offsetTop - 30; }, 1100);
+}
+function act(name) { if (name === 'new') home(); else listen(); }
+
+addEventListener('keydown', e => {
+  const list = items(), at = list.findIndex(x => x.classList.contains('focus'));
+  if (e.key === 'ArrowRight' && list[at + 1]) focus(list[at + 1]);
+  else if (e.key === 'ArrowLeft' && list[at - 1]) focus(list[at - 1]);
+  else if (e.key === 'ArrowUp') $('#scroll').scrollTop -= 120;
+  else if (e.key === 'ArrowDown') $('#scroll').scrollTop += 120;
+  else if (e.key === 'Enter' && list[at]) act(list[at].dataset.act);
+  else if (e.key.toLowerCase() === 'm') listen();
+  else if (e.key === 'Escape' || e.key === 'Backspace') home();
+  e.preventDefault();
+});
+document.querySelectorAll('.f').forEach(el => el.onclick = () => { focus(el); act(el.dataset.act); });
+function fit() { $('#tv').style.transform = 'translate(-50%,-50%) scale(' + Math.min(innerWidth / 960, (innerHeight - 30) / 540) + ')'; }
+addEventListener('resize', fit);
+fit(); home();
+</script>
+</body>
+</html>
