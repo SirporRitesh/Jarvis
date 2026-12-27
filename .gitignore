@@ -19,3 +19,5 @@ signing/
 keystore.pass
 context.md
 DESIGN.md
+# real names of people
+phone/src/test/java/tv/aura/phone/OwnNamesTest.kt

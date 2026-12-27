@@ -1,10 +1,11 @@
-# TVLauncher: where we are (saved 2026-12-15)
+# TVLauncher: where we are (saved 2026-12-27)
 
 ## Start here
 - **Work is paused.** The owner will come back later to redesign the custom launcher UI. Ask what they want before changing it.
 - The launcher stopped after **Slices 1-3 (plan Tasks 1-10)** plus one redesign. **Do not start Tasks 11-14 (Slices 4-6) until the owner says so.**
 - The owner had a first look at the redesign in the emulator but gave **no verdict** on tile size, focus growth, motion speed or sounds; they said the launcher design will be revisited later.
-- Do not install to or change the TV without asking.
+- Do not install to or change the TV without asking. **Exception (owner, 2026-12-26: "From now, install without asking"): Jarvis updates on the TV.**
+- Latest work is Jarvis on the TV and the Pixel (see "Jarvis: state on 2026-12-26" below). The owner said it is working and will come back later.
 
 ## Live on the TV now (TCL 65T8D)
 - **Patched "Youtube"**: TizenTube Cobalt 2.0.3 (`io.gh.reisxd.tizentube.cobalt`), renamed `Youtube`, owner's artwork plus a small dot, signed with our key. It is the only TizenTube copy. It sits at the end of the "Your apps" row. The reinstall erased the old sign-in and settings.
@@ -28,7 +29,7 @@
 - Rollback: uninstall, then install `patch/tv-original.apk` (git-ignored copy of the official 2.0.3).
 - The TV's home row crops square icons to a circle, so the dot sits inside the circle on the icon.
 
-## Jarvis (was Bard), the ask-anything TV app (2026-12-25, in progress)
+## Jarvis (was Bard), the ask-anything TV app (2026-12-25; history, newer state further down)
 - Spec `docs/superpowers/specs/2026-12-25-bard-tv-app-design.md`, steps `docs/superpowers/plans/2026-12-25-bard-tv-app.md`, module `bard/`. Not committed yet.
 - Owner chose free Tavily search plus Gemini: Google Search grounding is refused on the Gemini free key. Keys are in `local.properties`; the APK contains them, so do not share it.
 - Done: built; typed questions, follow-ups, pictures, error message and silent-mic message checked on the emulator. Pressing Retry not tested.
@@ -42,6 +43,54 @@
 - Free tier: the bigger Flash models allow only 20 requests a day, so only Flash-Lite is used, with high thinking when reading search results. It can still slip (once gave Finn Allen the wrong team). Paid Gemini is the fix if the owner wants it.
 - On the TV: `tv.aura.bard` and the throwaway `tv.aura.bardmic` installed (adb `192.168.1.5:5555`), neither opened by us.
 - Next: voice test on the TV in English, Hindi, Telugu (silence threshold 1200 in `Logic.kt` is a guess); SonyLIV button to Bard via `keyhook/` (need its key code); try the remote mic button while Bard is open; then remove `spike/` and `tv.aura.bardmic`.
+
+## Jarvis phase 1 (2026-12-27): timers, reminders, mail, honesty
+Design: `docs/superpowers/specs/2026-12-27-jarvis-timers-design.md`. Not committed.
+- **Installed 2026-12-27: TV 0.5, Pixel 0.4**, with the two app-ops below set. The owner tried the timer commands on the TV: they work.
+- "The usual timer" is 15 minutes, named "Max's walk", and says "Sir, it's time for Max's walk." (`USUAL` in shared `Alarms.kt`).
+- The TV keeps and announces timers, alarms and reminders itself (`bard/.../Keeper.kt`, shared `Alarms.kt`), with or without the phone. The phone keeps a backup copy and rings: timers 10 s (owner's wish), reminders 30 s, alarms 5 min. TV screen off: only the phone rings. The Pixel Clock app is not used: it cannot be asked about, or told to cancel, one running timer.
+- After installing on the TV: `adb shell cmd appops set tv.aura.bard AUTO_START allow` (TCL blocks background starts) and `adb shell appops set tv.aura.bard SYSTEM_ALERT_WINDOW allow` (the card over other apps).
+- `bard/.../Alarms.kt` understands the words; `honest()` replaces any reply where the model claims to have set something or promises to let them know.
+- The TV finds the phone again by itself (`_aurajarvis._tcp`) if its address changed.
+- "Any new mail" shows Gmail notifications only, not the inbox.
+- Owner's choices: deliveries stay with the Echo Dot; no other apps wanted.
+- Vacuum key: `tools/xiaomi_signin.py` (no dependencies; offline tests `python -E -P tools/test_xiaomi_signin.py`). Design, TV rules and recovery: `docs/vacuum-security.md`. Done 2026-12-28 with a second Xiaomi account that has only the S10 shared to it: key saved in `signing/vacuum.dpapi`, model confirmed `ijai.vacuum.v17`, Xiaomi rejected the session after the password change. Pairing the robot again would replace the key. **Never run the real `--sign-in` without the owner's explicit approval of the final version.** Never print or decrypt `signing/vacuum.dpapi` into a conversation.
+- **Vacuum on the TV (0.7, installed 2026-12-28):** "pause the vacuum" and "send the vacuum to its dock" (`Vacuum.kt`), over the home network. Install the **release** build from now on (`:bard:assembleRelease`, same signature). `tools/aura_vacuum.py read|try|dock` does it from the PC.
+  Learned on the real S10: it ignores a message number it has seen lately; fault 2103/2104/2105 mean charging/returning/full; after a pause it says idle, not paused; a dock command can end halfway in "idle", so Jarvis follows it and sends it once more. It has one map ("Home") and gives only one room, "room1" (id 10).
+- **0.8 built 2026-12-28, not installed yet (TV was off):** "start the vacuum" asks mode, suction, water, reads back, starts on yes; "start the usual cleaning" starts at once (`Clean.kt`). Only mode, suction and water can be written. Not tried on the real robot.
+- **0.8 landing screen:** only the orb (`shared/res/raw/orb.webp`, made from `Jarvis.mp4` by `tools/make_orb.py`; the building behind it is cut away and the loop is blended) and the input bar. The greetings are gone. The orb stays while Jarvis listens and goes when typing or once a question is asked. Seen on the emulator, not yet on the TV. The user wants the same look, more flowing, for "Hey Jarvis".
+- **Phase 3, step 1: Jarvis on the Pixel, 0.5, installed 2026-12-28 (release build, `:phone:assembleRelease`).** `AssistActivity` answers Android's ASSIST action (hold power). No AI, no internet: `Orders.kt` (time, date, sums, battery, torch, timers, alarms, reminders, calls), `Names.kt` (whom a heard name means), `Ears.kt` (on-device speech only, en-IN, never falls back to online), `AssistScreen.kt`. Calls: says the name, waits 4 s; "no", a tap or leaving stops it; unclear names are asked.
+  The names called most are `CALL_OFTEN` in git-ignored `local.properties`; `OwnNamesTest.kt` is git-ignored too. The owner still has to allow microphone, contacts and calls, and choose Jarvis under default digital assistant. Checked on the emulator by typing; speech, real calls, the lock screen and the power button not yet tried on the Pixel. Not in it: vacuum, AI questions, "Hey Jarvis" (step 2).
+  **0.6, 2026-12-28:** the owner tried 0.5 and liked it. Their wishes: calls go out without unlocking the phone; read notifications (`readOut`, on a locked phone only the count and apps); contacts saved by the owner win over ones WhatsApp added. Speaks with Google's online British voice when connected, the offline one otherwise and always for notifications.
+  Asked again on 2026-12-28 for Fish voice `05b36da8…` on both devices: still declined (see above). Any other Fish voice is fine. Later wishes: control JioSaavn, Spotify, Gmail, WhatsApp; hands-free "Hey Jarvis" (not built).
+  Understanding of timers moved to `shared/tv/aura/link/Words.kt`, used by both apps; the orb is in `shared/res/raw`.
+- **Phase 2, not started (rooms, resume, schedules):** Xiaomi Robot Vacuum S10, robot software 4.3.9_0040. Not Google Home (it made the robot remap). See the design's last part. A Xiaomi device, probably the S10, answers at 192.168.1.14 from the 5 GHz band, so bands do not matter. Calling people by voice: asked about, not agreed.
+
+## Jarvis: state on 2026-12-26 (later session)
+Owner's word at the end of the day: "it is working". They did not say which features they tried.
+
+**Installed**
+- TV: `tv.aura.bard` with everything below. Pixel 7a: new app `tv.aura.phone` (module `phone/`).
+- The changed `keyhook/` (spare button opens the Jarvis overlay, `-PjarvisKey=<code>`) is **built in code only, not installed**, and no button is chosen.
+
+**What it does**
+- TV commands without the AI (`Commands.kt`, `Device.kt`): open TizenTube (also "YouTube"/"YT"), Prime, Netflix, Spotify, Airtel, settings; volume, mute, play/pause/next/previous; home; HDMI 1; uninstall (system dialog) and install (Play Store).
+- ZEE5 and JioHotstar were removed from the TV (subscriptions work only on the Airtel box): asking for them switches to HDMI 1.
+- Other phrasings, Hindi and Telugu included: Gemini replies `DO: <command>`, accepted only before any web search and never for install/uninstall.
+- Overlay over other apps (`OverlayActivity`): listens on open, asks other audio to duck, stops 2 s after speech, 3 s if nothing is said, 10 s at most.
+- Phone to TV: the Pixel app uses the TV's built-in Android TV remote service (ports 6466/6467). Ask and Mic go to Jarvis through `aurajarvis://` links.
+- TV to phone (`PhoneLink.kt`, `shared/`): ring, battery, notifications (count spoken, text only shown, OTP-like lines hidden), send to phone. AES-GCM over home Wi-Fi, port 47811.
+
+**Limits and open items**
+- Apps inside the Airtel box cannot be opened from Jarvis. If the box appears as a "Pair with" option in the phone app, its remote buttons may change channels: not checked.
+- "Pause" and "play" send the same toggle key. Netflix, Prime and Spotify always open the TV's apps, even on HDMI 1.
+- If the phone's IP changes, tap "Connect Jarvis" in the phone app again.
+- Nothing from 2026-12-26's later session is committed.
+
+**Build and install**
+- `./gradlew testDebugUnitTest` then `./gradlew :bard:assembleDebug :phone:assembleDebug`; APKs in `<module>/build/outputs/apk/debug/`.
+- TV adb was `192.168.1.5:36435`, phone `192.168.1.15:46785` (wireless debugging ports change; `adb mdns services` lists the current ones; the phone may have it switched off).
+- Always pass `-s <device>`: several devices can be connected.
 
 ## Goal
 - A personal launcher ("Aura") for the family's Google TV: no ads, custom UI, and a way back to the original launcher at any time.

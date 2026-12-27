@@ -17,7 +17,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -32,7 +31,9 @@ object Api {
         }
     }, "user" to text(
         "Write down exactly what is said. It is English, Hindi or Telugu, possibly mixed; " +
-            "use each language's own script. Reply with the words only. If nobody speaks, reply NOTHING.")))
+            "use each language's own script. They are talking to an assistant called Jarvis and often say his name " +
+            "first, as in \"Jarvis, set a timer\": write it as Jarvis, never as a similar word. Other names you may hear: Airtel Xstream (not \"extreme\"), TizenTube, " +
+            "ZEE5, JioHotstar, HDMI, ETV, Gemini Movies. Reply with the words only. If nobody speaks, reply NOTHING.")))
         .trim().let { if (it == "NOTHING") "" else it }
 
     fun search(query: String): Found {
@@ -53,7 +54,7 @@ object Api {
 
     /** Either the answer, or "SAY: ... / SEARCH: ..." when [maySearch]; see [searchStep]. */
     fun answer(history: List<Pair<String, String>>, question: String, notes: String, maySearch: Boolean): String {
-        val now = LocalDateTime.now(ZoneId.of("Asia/Kolkata"))
+        val now = LocalDateTime.now(india)
             .format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, h:mm a", Locale.ENGLISH))
         val system = """
             You are Jarvis, a warm, sharp AI assistant on a family TV. It is $now IST.
@@ -73,6 +74,13 @@ object Api {
             - Address the person as "Sir" now and then, in the polished manner of a butler, not in every
               sentence. Never use a name for them. Your replies are read aloud, so write as you would speak.
             - Answer in the language of the question.
+
+            What you can really do: talk, search the web, and the TV actions listed further down if they are listed.
+            You keep timers, alarms and reminders on this TV and announce them here while it is on. The Jarvis app on
+            the owner's Pixel phone rings too, as a backup if the TV is off. Through that app you also show mail and
+            notifications, ring the phone, tell its battery level, and send it text. If the phone is not linked: open Jarvis on the phone and tap "Connect Jarvis".
+            You do nothing in the background by yourself. Never say you will let them know, remind them, or have
+            set, sent or done something: only a TV action does that, and it gives its own confirmation.
 
             Indian standards always: times in IST, 12-hour (convert from other zones); dates like
             "26 December"; money in ₹ with lakh and crore (convert foreign prices roughly and say so);
@@ -96,13 +104,35 @@ object Api {
             venue or time the results do not show.
             Small talk, maths and settled general knowledge need no search.
         """.trimIndent() else "\n\nNo more searches. Answer with what you have and be honest about any gap."
+        // Offered only before any search, to match [converse].
+        val acting = if (notes.isEmpty()) "\n\n" + """
+            TV actions: if the person is asking, in any language or mix (for example "HDMI 1 kholo"), for one of
+            these, reply with exactly one line, DO: and the English command, and nothing else:
+            open TizenTube | open Prime Video | open Netflix | open Spotify | open Airtel Xstream | open ZEE5 |
+            open JioHotstar | open settings | switch to HDMI 1 | volume to <0-100> | volume up | volume down |
+            mute | unmute | pause | play | next | previous | go home
+            ring my phone | stop ringing | phone battery | read my messages | send <their words> to my phone
+            read my mail | set a <name, if given> timer for <n> minutes | set the usual timer | remind me on <yyyy-MM-dd HH:mm> to <words> |
+            set an alarm on <yyyy-MM-dd HH:mm> | how long is left | cancel the <name> timer | cancel all timers |
+            list my reminders | cancel the <words> reminder | list my alarms | cancel the alarm
+            start the vacuum | pause the vacuum | dock the vacuum
+            "Start the vacuum" makes the TV ask for the options itself, so never ask for them. It cleans the whole
+            house; it cannot yet do single rooms, resume a paused clean, or follow a schedule.
+            "Let me know in 15 minutes" is a timer. Work out dates and 24-hour times from the time now; keep a
+            reminder's words in their language. If the time or length is missing, ask for it instead.
+            You can show new mail, but not search, write or open it.
+            You cannot phone or message anyone. If asked to call a person, say so; never say you are calling them.
+            YouTube and YT always mean TizenTube.
+            You cannot change channels or control anything inside the Airtel box or inside an app. If asked to,
+            say so in one sentence, and do not search.
+        """.trimIndent() else ""
         val turns = history.flatMap { listOf("user" to text(it.first), "model" to text(it.second)) }
         val asked = if (notes.isEmpty()) question else
             "Question: $question\n\nToday is $now IST, so only that date is \"today\". " +
                 "What your searches have returned so far:$notes"
         val messages = turns + ("user" to text(asked))
         // Reading search results needs care: with long thinking the light model gets fixtures and dates right.
-        return gemini(system + searching, messages, careful = notes.isNotEmpty())
+        return gemini(system + searching + acting, messages, careful = notes.isNotEmpty())
     }
 
     fun image(url: String): Bitmap? = try {

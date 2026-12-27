@@ -31,21 +31,34 @@ class LogicTest {
         val end = SpeechEnd()
         repeat(10) { assertFalse(end.feed(100)) }   // quiet before speaking
         repeat(5) { assertFalse(end.feed(5000)) }   // speaking
-        repeat(14) { assertFalse(end.feed(100)) }
-        assertTrue(end.feed(100))                    // 1.5 s of quiet
+        repeat(19) { assertFalse(end.feed(100)) }
+        assertTrue(end.feed(100))                    // 2 s of quiet
         assertTrue(end.heard)
     }
 
-    @Test fun silenceGivesUpAfterSixSeconds() {
+    @Test fun noiseMuchQuieterThanTheVoiceCountsAsQuiet() {
         val end = SpeechEnd()
-        repeat(59) { assertFalse(end.feed(50)) }
+        repeat(10) { assertFalse(end.feed(12000)) }  // speaking close to the mic
+        repeat(19) { assertFalse(end.feed(2500)) }   // the TV carries on
+        assertTrue(end.feed(2500))
+    }
+
+    @Test fun aSofterWordDoesNotCountAsQuiet() {
+        val end = SpeechEnd()
+        repeat(5) { assertFalse(end.feed(12000)) }
+        repeat(30) { assertFalse(end.feed(4000)) }
+    }
+
+    @Test fun silenceGivesUpAfterThreeSeconds() {
+        val end = SpeechEnd()
+        repeat(29) { assertFalse(end.feed(50)) }
         assertTrue(end.feed(50))
         assertFalse(end.heard)
     }
 
-    @Test fun recordingStopsAtFifteenSeconds() {
+    @Test fun recordingStopsAtTenSeconds() {
         val end = SpeechEnd()
-        repeat(149) { assertFalse(end.feed(5000)) }
+        repeat(99) { assertFalse(end.feed(5000)) }
         assertTrue(end.feed(5000))
     }
 
@@ -89,6 +102,23 @@ class LogicTest {
         assertTrue("Can't reach Search." in seen.last())
     }
 
+    @Test fun theModelCanAskForATvActionInAnyLanguage() {
+        val result = converse(ask = { _, _ -> "DO: switch to HDMI 1" }, search = { Found("", emptyList()) }, say = {})
+        assertEquals(Command.Hdmi1, result.action)
+    }
+
+    @Test fun searchResultsCannotWorkTheTv() {
+        val replies = ArrayDeque(listOf("SEARCH: x", "DO: mute"))
+        val result = converse(ask = { _, _ -> replies.removeFirst() }, search = { Found("page", emptyList()) }, say = {})
+        assertEquals(null, result.action)
+    }
+
+    @Test fun theModelCannotRemoveOrInstallApps() {
+        assertEquals(null, tvAction("DO: uninstall Netflix"))
+        assertEquals(null, tvAction("DO: install Spotify"))
+        assertEquals(null, tvAction("You can DO: mute"))
+    }
+
     @Test fun markdownIsNotReadAloud() {
         assertEquals("Next match\nTime: 7 PM", spokenText("## Next match\n- **Time:** 7 PM\n[[images]]"))
     }
@@ -104,9 +134,5 @@ class LogicTest {
             speechChunks("Hello, Sir. One. Two.\nThree is longer.", max = 16))
         assertEquals(listOf("नमस्ते।", "ठीक है।"), speechChunks("नमस्ते। ठीक है।", max = 8))
         assertEquals(emptyList<String>(), speechChunks("  \n "))
-    }
-
-    @Test fun greetingNeverRepeats() {
-        repeat(50) { assertTrue(nextGreeting(2) != 2) }
     }
 }

@@ -18,13 +18,17 @@ android {
         applicationId = "tv.aura.bard"
         minSdk = 31
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 8
+        versionName = "0.8"
         for (name in listOf("GEMINI_API_KEY", "TAVILY_API_KEY", "FISH_API_KEY", "FISH_REFERENCE_ID")) {
             buildConfigField("String", name, "\"${secrets.getProperty(name, "").trim()}\"")
         }
     }
+    // Install the release build: adb can read a debug build's data. Same signature, so it updates in place.
+    buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
     buildFeatures { compose = true; buildConfig = true }
+    sourceSets["main"].java.srcDir("../shared")
+    sourceSets["main"].res.srcDir("../shared/res")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

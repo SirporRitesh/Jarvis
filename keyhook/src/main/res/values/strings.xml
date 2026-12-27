@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Youtube button</string>
-    <string name="service_description">Makes the YouTube remote button open the patched Youtube app.</string>
+    <string name="service_description">Makes the YouTube remote button open the patched Youtube app, and a chosen spare button open Jarvis.</string>
 </resources>

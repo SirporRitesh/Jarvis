@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AuraTVLauncher"
-include(":app", ":keyhook", ":bard", ":spike:bardmic")
+include(":app", ":keyhook", ":bard", ":phone", ":spike:bardmic")

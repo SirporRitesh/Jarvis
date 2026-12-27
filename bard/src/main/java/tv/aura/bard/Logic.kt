@@ -1,6 +1,5 @@
 package tv.aura.bard
 
-import kotlin.random.Random
 
 enum class Kind { HEADING, TEXT, BULLET, NUMBERED }
 data class Block(val kind: Kind, val text: String, val marker: String = "")
@@ -39,7 +38,18 @@ fun searchStep(reply: String): SearchStep? {
     return if (query.isEmpty()) null else SearchStep(say?.removePrefix("SAY:")?.trim().orEmpty(), query)
 }
 
-data class Reply(val reply: String, val images: List<String>)
+data class Reply(val reply: String, val images: List<String>, val action: Command? = null)
+
+/** The model's "DO: ..." line, for commands said in ways [parseCommand] does not know. */
+fun tvAction(reply: String): Command? {
+    val line = reply.trim()
+    if (!line.startsWith("DO:") || '\n' in line) return null
+    // Removing and installing apps only happens on the person's own plain words.
+    val command = parseCommand(line.removePrefix("DO:"))
+    // Likewise the robot is never set off on the model's word alone: every choice is asked, then confirmed.
+    if (command is Command.Clean) return Command.Clean(Clean(), room = command.room)
+    return command?.takeIf { it !is Command.Uninstall && it !is Command.Install }
+}
 
 private const val MAX_SEARCHES = 3
 
@@ -58,7 +68,8 @@ fun converse(
     while (true) {
         val maySearch = searches < MAX_SEARCHES
         val reply = ask(notes, maySearch)
-        val step = searchStep(reply) ?: return Reply(reply, images)
+        // Only before any search, so nothing read on the web can work the TV.
+        val step = searchStep(reply) ?: return Reply(reply, images, if (searches == 0) tvAction(reply) else null)
         if (!maySearch) throw Trouble("I couldn’t find that. Try asking another way.")
         searches++
         say(step.say)
@@ -79,17 +90,28 @@ fun spans(text: String): List<Pair<String, Boolean>> {
     return parts.mapIndexed { i, s -> s to (i % 2 == 1) }.filter { it.first.isNotEmpty() }
 }
 
+const val maxDurationMs = 10_000L
+const val silenceAfterSpeechMs = 2_000L
+private const val giveUpMs = 3_000L // nobody spoke at all
+private const val chunkMs = 100L
+
 /** Decides when to stop recording. Fed the loudest sample of each 100 ms of audio. */
 class SpeechEnd {
     var heard = false
+        private set
+    var loudest = 0
         private set
     private var chunks = 0
     private var quiet = 0
 
     fun feed(peak: Int): Boolean {
         chunks++
-        if (peak > 1200) { heard = true; quiet = 0 } else quiet++
-        return chunks >= 150 || (heard && quiet >= 15) || (!heard && chunks >= 60)
+        loudest = maxOf(loudest, peak)
+        // TV or room noise can be well above silence, so it is also judged against the voice heard so far.
+        if (peak > maxOf(1200, loudest / 4)) { heard = true; quiet = 0 } else quiet++
+        return chunks * chunkMs >= maxDurationMs ||
+            (heard && quiet * chunkMs >= silenceAfterSpeechMs) ||
+            (!heard && chunks * chunkMs >= giveUpMs)
     }
 }
 
@@ -117,15 +139,4 @@ fun spokenLanguage(text: String): String = when {
     text.any { it in '\u0C00'..'\u0C7F' } -> "te-IN"
     text.any { it in '\u0900'..'\u097F' } -> "hi-IN"
     else -> "en-GB"
-}
-
-val greetings = listOf(
-    "Good to see you, Sir", "At your service, Sir", "How may I help, Sir?",
-    "What’s on your mind, Sir?", "Ready when you are, Sir", "Ask away, Sir",
-)
-
-fun nextGreeting(last: Int): Int {
-    var i = Random.nextInt(greetings.size - 1)
-    if (i >= last && last >= 0) i++
-    return i
 }

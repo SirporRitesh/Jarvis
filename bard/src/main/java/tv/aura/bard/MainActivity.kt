@@ -1,21 +1,32 @@
 package tv.aura.bard
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.animation.core.animateDpAsState
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
 import android.os.Bundle
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.SoundEffectConstants
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -84,18 +95,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.launch
 
-private val Night = Color(0xFF131314)
-private val Surface = Color(0xFF1E1F20)
-private val Ink = Color(0xFFE3E3E3)
-private val Dim = Color(0xFF9A9B9C)
-private val Ring = Color(0xFFA8C7FA)
+internal val Night = Color(0xFF131314)
+internal val Surface = Color(0xFF1E1F20)
+internal val Ink = Color(0xFFE3E3E3)
+internal val Dim = Color(0xFF9A9B9C)
+internal val Ring = Color(0xFFA8C7FA)
+private val Gold = Color(0xFFFFC36B) // the ring beside the orb
 private val Tint = listOf(Color(0xFF4796E3), Color(0xFF9177C7), Color(0xFFCA6673))
 
 class MainActivity : ComponentActivity() {
     private val chat: ChatViewModel by viewModels()
-    private var greeting by mutableStateOf(greetings[0])
 
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) chat.listen() else chat.notice = "Jarvis needs the microphone permission to hear you."
@@ -103,20 +115,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (chat.speaker == null) chat.speaker = Speaker(this)
-        setContent { Screen(chat, greeting, ::mic, newChat = { chat.reset(); greet() }) }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        if (chat.turns.isEmpty()) greet()
-    }
-
-    private fun greet() {
-        val store = getPreferences(MODE_PRIVATE)
-        val next = nextGreeting(store.getInt("greeting", -1))
-        store.edit().putInt("greeting", next).apply()
-        greeting = greetings[next]
+        connect(chat, this)
+        setContent { Screen(chat, ::mic, newChat = chat::reset) }
     }
 
     // Leaving the app ends the chat.
@@ -149,7 +149,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Screen(chat: ChatViewModel, greeting: String, mic: () -> Unit, newChat: () -> Unit) {
+private fun Screen(chat: ChatViewModel, mic: () -> Unit, newChat: () -> Unit) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val inChat = chat.turns.isNotEmpty()
@@ -164,6 +164,12 @@ private fun Screen(chat: ChatViewModel, greeting: String, mic: () -> Unit, newCh
     LaunchedEffect(chat.turns.size, latest?.answer) {
         if (inChat) list.animateScrollToItem(chat.turns.lastIndex)
     }
+    ListenForAnswer(chat, mic)
+    // The TV's keyboard floats over the app without saying how tall it is, so the bar steps above it.
+    val density = LocalDensity.current
+    val told = with(density) { WindowInsets.ime.getBottom(density).toDp() }
+    val lift by animateDpAsState(if (typing) (256.dp - told).coerceAtLeast(0.dp) else 0.dp, label = "lift")
+    val ring = if (inChat) Ring else Gold
     BackHandler(enabled = chat.listening || typing || inChat) {
         when {
             chat.listening -> chat.cancelListening()
@@ -205,6 +211,7 @@ private fun Screen(chat: ChatViewModel, greeting: String, mic: () -> Unit, newCh
                     onType = { typing = it },
                     onSend = { typing = false; chat.ask(it) },
                     modifier = Modifier.weight(1f),
+                    ring = ring,
                 )
                 if (latest?.error != null) Pill(onClick = chat::retry) { Words("Retry", 16) }
                 if (chat.speaking) Pill(
@@ -213,19 +220,20 @@ private fun Screen(chat: ChatViewModel, greeting: String, mic: () -> Unit, newCh
                     round = true,
                     rest = Color.White.copy(alpha = 0.07f),
                 ) { StopIcon(Ink.copy(alpha = 0.7f)) }
-                Pill(onClick = mic, modifier = Modifier.focusRequester(micFocus), round = true) { MicIcon(Ink) }
+                Pill(onClick = mic, modifier = Modifier.focusRequester(micFocus), round = true, ring = ring) { MicIcon(Ink) }
                 if (inChat) Pill(onClick = newChat, round = true) { Words("+", 26) }
             }
         }
 
+        AnimatedVisibility(!inChat && !typing, enter = fadeIn(tween(500)), exit = fadeOut(tween(350)) + scaleOut(tween(350), 1.15f)) {
+            Orb(chat.listening)
+        }
         if (!inChat) {
-            Box(Modifier.fillMaxSize().background(
-                Brush.radialGradient(listOf(Color(0x383168FF), Color.Transparent), radius = 750f)))
-            Column(Modifier.fillMaxSize().padding(top = 165.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                BasicText(greeting, style = TextStyle(
-                    brush = Brush.linearGradient(Tint), fontSize = 36.sp, fontWeight = FontWeight.Medium))
-                bar(Modifier.padding(top = 34.dp))
-                chat.notice?.let { Words(it, 16, Dim, Modifier.padding(top = 16.dp)) }
+            // While he listens the orb stays, and what he hears takes the place of the bar.
+            if (chat.listening) Heard(chat.hearing, chat::finishListening)
+            else Column(Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(40.dp, lift)), horizontalAlignment = Alignment.CenterHorizontally) {
+                chat.notice?.let { Words(it, 16, Dim, Modifier.padding(bottom = 12.dp)) }
+                bar(Modifier)
             }
         } else {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -237,16 +245,16 @@ private fun Screen(chat: ChatViewModel, greeting: String, mic: () -> Unit, newCh
                     itemsIndexed(chat.turns) { _, turn -> TurnView(turn) }
                 }
                 chat.notice?.let { Words(it, 15, Dim) }
-                bar(Modifier.padding(top = 8.dp, bottom = 22.dp))
+                bar(Modifier.padding(top = 8.dp, bottom = maxOf(22.dp, lift)))
             }
         }
 
-        if (chat.listening) Listening(chat.hearing, chat::finishListening)
+        if (chat.listening && inChat) Listening(chat.hearing, chat::finishListening)
     }
 }
 
 @Composable
-private fun Words(
+internal fun Words(
     text: String, size: Int, color: Color = Ink, modifier: Modifier = Modifier,
     weight: FontWeight = FontWeight.Normal,
 ) = BasicText(rich(text), modifier, style = TextStyle(
@@ -262,7 +270,7 @@ private fun rich(text: String) = buildAnnotatedString {
 /** A remote-friendly button: grows and glows when focused, clicks with the TV's own sound. */
 @Composable
 private fun Pill(
-    onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false, rest: Color = Surface,
+    onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false, rest: Color = Surface, ring: Color = Ring,
     content: @Composable () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -272,9 +280,9 @@ private fun Pill(
     Box(
         modifier
             .scale(grow)
-            .shadow(if (focused) 12.dp else 0.dp, CircleShape, spotColor = Ring, ambientColor = Ring)
+            .shadow(if (focused) 12.dp else 0.dp, CircleShape, spotColor = ring, ambientColor = ring)
             .background(if (focused) Color(0xFF333537) else rest, CircleShape)
-            .border(2.dp, if (focused) Ring else Color.Transparent, CircleShape)
+            .border(2.dp, if (focused) ring else Color.Transparent, CircleShape)
             .clickable(source, indication = null) {
                 view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
@@ -287,14 +295,14 @@ private fun Pill(
 
 /** A button until chosen, so the keyboard does not open just by passing over it. */
 @Composable
-private fun Field(hint: String, typing: Boolean, onType: (Boolean) -> Unit, onSend: (String) -> Unit, modifier: Modifier) {
+private fun Field(hint: String, typing: Boolean, onType: (Boolean) -> Unit, onSend: (String) -> Unit, modifier: Modifier, ring: Color) {
     if (!typing) {
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()
         Box(
             modifier.height(44.dp)
                 .background(if (focused) Color(0xFF333537) else Color.Transparent, CircleShape)
-                .border(2.dp, if (focused) Ring else Color.Transparent, CircleShape)
+                .border(2.dp, if (focused) ring else Color.Transparent, CircleShape)
                 .clickable(source, indication = null) { onType(true) }
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
@@ -311,7 +319,7 @@ private fun Field(hint: String, typing: Boolean, onType: (Boolean) -> Unit, onSe
         modifier = modifier.focusRequester(focus).padding(horizontal = 12.dp),
         singleLine = true,
         textStyle = TextStyle(color = Ink, fontSize = 18.sp),
-        cursorBrush = SolidColor(Ring),
+        cursorBrush = SolidColor(ring),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onSend(text) }),
     )
@@ -388,7 +396,7 @@ private fun StopIcon(color: Color) {
 }
 
 @Composable
-private fun MicIcon(color: Color) {
+internal fun MicIcon(color: Color) {
     Canvas(Modifier.size(24.dp)) {
         val u = size.width / 24f
         drawRoundRect(color, Offset(9 * u, 2 * u), androidx.compose.ui.geometry.Size(6 * u, 12 * u),
@@ -397,6 +405,37 @@ private fun MicIcon(color: Color) {
         drawArc(color, 0f, 180f, false, Offset(6 * u, 5 * u), androidx.compose.ui.geometry.Size(12 * u, 12 * u), style = stroke)
         drawLine(color, Offset(12 * u, 17 * u), Offset(12 * u, 21 * u), 2 * u)
     }
+}
+
+/** The landing screen's hologram, a little larger while he listens. */
+@Composable
+private fun Orb(listening: Boolean) {
+    val grow by animateFloatAsState(if (listening) 1.08f else 1f, tween(600), label = "orb")
+    val glow by animateFloatAsState(if (listening) 0.3f else 0.17f, tween(600), label = "glow")
+    Box(Modifier.fillMaxSize().padding(bottom = 104.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(560.dp).background(Brush.radialGradient(listOf(Color(0xFFFF9A2E).copy(alpha = glow), Color.Transparent))))
+        AndroidView(factory = { context ->
+            ImageView(context).apply {
+                // Decoded frame by frame as it plays, so it is never all in memory.
+                val moving = ImageDecoder.decodeDrawable(ImageDecoder.createSource(resources, R.raw.orb))
+                setImageDrawable(moving)
+                (moving as? AnimatedImageDrawable)?.start()
+            }
+        }, onRelease = { (it.drawable as? AnimatedImageDrawable)?.stop() }, modifier = Modifier.size(400.dp).scale(grow))
+    }
+}
+
+/** What he hears, under the orb. OK ends the listening. */
+@Composable
+private fun Heard(words: String, finish: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Box(
+        Modifier.fillMaxSize().focusRequester(focus)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = finish)
+            .padding(horizontal = 120.dp).padding(bottom = 54.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) { BasicText(words, style = TextStyle(color = Ink, fontSize = 24.sp, textAlign = TextAlign.Center)) }
 }
 
 @Composable
